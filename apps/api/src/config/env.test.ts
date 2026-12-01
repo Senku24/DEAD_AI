@@ -34,6 +34,17 @@ describe('loadConfig', () => {
     expect(config.ai.model).toBe('some-model');
   });
 
+  it('parses OPENAI_REASONING_EFFORT: blank is null, valid passes, invalid is rejected', () => {
+    expect(loadConfig(minimal).ai.reasoningEffort).toBeNull();
+    expect(loadConfig({ ...minimal, OPENAI_REASONING_EFFORT: '' }).ai.reasoningEffort).toBeNull();
+    expect(loadConfig({ ...minimal, OPENAI_REASONING_EFFORT: 'none' }).ai.reasoningEffort).toBe(
+      'none',
+    );
+    expect(() => loadConfig({ ...minimal, OPENAI_REASONING_EFFORT: 'turbo' })).toThrow(
+      /OPENAI_REASONING_EFFORT/,
+    );
+  });
+
   it('forces demo mode with ENABLE_DEMO_MODE=true or an empty model', () => {
     const base = { ...minimal, OPENAI_API_KEY: 'sk-test', OPENAI_TEXT_MODEL: 'm' };
     expect(loadConfig({ ...base, ENABLE_DEMO_MODE: 'true' }).flags.demoMode).toBe(true);

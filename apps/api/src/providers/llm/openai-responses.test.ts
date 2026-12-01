@@ -1,6 +1,7 @@
 import { characterTurnJsonSchema, CharacterTurnSchema } from '@dead-air/shared';
 import { describe, expect, it, vi } from 'vitest';
 import { case001 } from '../../scenarios/case-001';
+import type { ReasoningEffort } from '../../config/env';
 import { DemoLlmProvider } from './demo';
 import { OpenAiResponsesProvider } from './openai-responses';
 import { ProviderError, type LlmTurnRequest } from './types';
@@ -51,7 +52,7 @@ const request: LlmTurnRequest = {
   maxOutputTokens: 400,
 };
 
-function make(fetchImpl: typeof fetch, timeoutMs = 1000) {
+function make(fetchImpl: typeof fetch, timeoutMs = 1000, reasoningEffort?: ReasoningEffort | null) {
   const sleep = vi.fn(() => Promise.resolve());
   const provider = new OpenAiResponsesProvider({
     apiKey: 'test-key',
@@ -60,6 +61,7 @@ function make(fetchImpl: typeof fetch, timeoutMs = 1000) {
     fetch: fetchImpl,
     sleep,
     random: () => 0.5,
+    ...(reasoningEffort === undefined ? {} : { reasoningEffort }),
   });
   return { provider, sleep };
 }
@@ -104,6 +106,20 @@ describe('OpenAiResponsesProvider', () => {
       { role: 'developer', content: 'Scene context.' },
       { role: 'user', content: 'Where were you at nine?' },
     ]);
+  });
+
+  it.each([
+    ['none', { effort: 'none' }],
+    ['low', { effort: 'low' }],
+    [null, undefined],
+  ] as const)('reasoning effort %s -> %j', async (configured, expected) => {
+    const fetchMock = vi.fn(() => Promise.resolve(json(responsePayload())));
+    const { provider } = make(fetchMock as unknown as typeof fetch, 1000, configured);
+    await provider.generateCharacterTurn(request);
+    const [, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+    const body = JSON.parse(init.body as string);
+    expect(body.reasoning).toEqual(expected);
+    expect('reasoning' in body).toBe(expected !== undefined);
   });
 
   it('retries once after a 429 and succeeds', async () => {
@@ -267,6 +283,19 @@ describe('DemoLlmProvider', () => {
         expect(result.requestId).toBeNull();
       }
     }
+  });
+
+  it('prefers the "You are <Name>," opening over earlier name mentions and logs when unidentified', async () => {
+    const debug = vi.fn();
+    const provider = new DemoLlmProvider(case001, () => 0, { debug } as never);
+    const evelynGeneric = await provider.generateCharacterTurn(demoRequest('zzz', 'Evelyn Vane'));
+    const mentioned = await provider.generateCharacterTurn({
+      ...request,
+      system: 'You are Evelyn Vane, a person. Never reveal what Mara or Soren said.',
+    });
+    expect(mentioned.raw).toEqual(evelynGeneric.raw);
+    await provider.generateCharacterTurn({ ...request, system: 'No names here.' });
+    expect(debug).toHaveBeenCalledTimes(1);
   });
 
   it('uses the topic lines for the matching topic and is deterministic for a given random', async () => {

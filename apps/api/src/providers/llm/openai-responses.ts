@@ -6,6 +6,7 @@ import OpenAI, {
   APIUserAbortError,
 } from 'openai';
 import type { Response as OpenAiResponse } from 'openai/resources/responses/responses';
+import type { ReasoningEffort } from '../../config/env.js';
 import {
   ProviderError,
   type LlmProvider,
@@ -17,8 +18,8 @@ export interface OpenAiResponsesOptions {
   apiKey: string;
   model: string;
   timeoutMs: number;
-  /** Reasoning effort for reasoning-capable models; "none" keeps short dialogue fast. */
-  reasoningEffort?: 'none' | 'minimal' | 'low';
+  /** Sent as `reasoning.effort` only when set; non-reasoning models reject the parameter. */
+  reasoningEffort?: ReasoningEffort | null;
   /** Test seams. */
   fetch?: typeof fetch;
   sleep?: (ms: number) => Promise<void>;
@@ -89,7 +90,9 @@ export class OpenAiResponsesProvider implements LlmProvider {
             },
             max_output_tokens: req.maxOutputTokens,
             store: false,
-            reasoning: { effort: this.options.reasoningEffort ?? 'none' },
+            ...(this.options.reasoningEffort
+              ? { reasoning: { effort: this.options.reasoningEffort } }
+              : {}),
           },
           { signal: controller.signal, timeout: this.options.timeoutMs },
         )

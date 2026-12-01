@@ -25,6 +25,17 @@ const boolString = (fallback: boolean) =>
       .transform((v) => v === 'true'),
   );
 
+export const REASONING_EFFORTS = [
+  'none',
+  'minimal',
+  'low',
+  'medium',
+  'high',
+  'xhigh',
+  'max',
+] as const;
+export type ReasoningEffort = (typeof REASONING_EFFORTS)[number];
+
 const EnvSchema = z.object({
   NODE_ENV: withDefault(z.enum(['development', 'test', 'production']), 'development'),
   PORT: positiveInt(3001),
@@ -39,6 +50,7 @@ const EnvSchema = z.object({
   OPENAI_API_KEY: optionalString,
   OPENAI_TEXT_MODEL: optionalString,
   OPENAI_TEXT_TIMEOUT_MS: positiveInt(16000),
+  OPENAI_REASONING_EFFORT: z.preprocess(blankToUndefined, z.enum(REASONING_EFFORTS).optional()),
   STT_PROVIDER: withDefault(z.string().min(1), 'openai'),
   OPENAI_TRANSCRIPTION_MODEL: withDefault(z.string().min(1), 'gpt-live-transcribe'),
   OPENAI_TRANSCRIPTION_TIMEOUT_MS: positiveInt(15000),
@@ -76,7 +88,13 @@ export interface AppConfig {
   sessionTokenSecret: string;
   cookieSecret: string;
   retentionHours: number;
-  ai: { provider: string; apiKey: string | null; model: string | null; timeoutMs: number };
+  ai: {
+    provider: string;
+    apiKey: string | null;
+    model: string | null;
+    timeoutMs: number;
+    reasoningEffort: ReasoningEffort | null;
+  };
   stt: { provider: string; model: string; timeoutMs: number };
   tts: {
     provider: string;
@@ -145,6 +163,7 @@ export function loadConfig(env: Record<string, string | undefined>): AppConfig {
       apiKey: aiKey,
       model: aiModel,
       timeoutMs: e.OPENAI_TEXT_TIMEOUT_MS,
+      reasoningEffort: e.OPENAI_REASONING_EFFORT ?? null,
     },
     stt: {
       provider: e.STT_PROVIDER,
