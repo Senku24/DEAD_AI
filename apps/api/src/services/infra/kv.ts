@@ -12,6 +12,8 @@ export interface Kv {
   close?(): Promise<void>;
 }
 
+const SWEEP_EVERY = 100;
+
 interface Entry {
   value: string;
   expiresAt: number;
@@ -20,8 +22,16 @@ interface Entry {
 /** Process-local KV with TTLs driven by an injectable clock. Expired entries are purged lazily. */
 export class MemoryKv implements Kv {
   private readonly store = new Map<string, Entry>();
+  private writes = 0;
 
   constructor(private readonly now: () => number = Date.now) {}
+
+  /** Every SWEEP_EVERY writes, drop all expired entries so untouched keys cannot grow unbounded. */
+  private sweepIfDue(): void {
+    if (++this.writes % SWEEP_EVERY !== 0) return;
+    const t = this.now();
+    for (const [k, e] of this.store) if (e.expiresAt <= t) this.store.delete(k);
+  }
 
   private live(key: string): Entry | undefined {
     const entry = this.store.get(key);
@@ -33,6 +43,7 @@ export class MemoryKv implements Kv {
   }
 
   async incrWithTtl(key: string, ttlSec: number): Promise<number> {
+    this.sweepIfDue();
     const entry = this.live(key);
     if (!entry) {
       this.store.set(key, { value: '1', expiresAt: this.now() + ttlSec * 1000 });
@@ -44,6 +55,7 @@ export class MemoryKv implements Kv {
   }
 
   async setNx(key: string, val: string, ttlMs: number): Promise<boolean> {
+    this.sweepIfDue();
     if (this.live(key)) return false;
     this.store.set(key, { value: val, expiresAt: this.now() + ttlMs });
     return true;
@@ -64,6 +76,7 @@ export class MemoryKv implements Kv {
   }
 
   async set(key: string, val: string, ttlSec: number): Promise<void> {
+    this.sweepIfDue();
     this.store.set(key, { value: val, expiresAt: this.now() + ttlSec * 1000 });
   }
 
@@ -80,6 +93,9 @@ export interface CreateKvOptions {
 
 const PREFIX = 'da:';
 const COMMAND_TIMEOUT_MS = 500;
+// Atomic fixed-window counter: TTL is set on the first increment, and a TTL-less key is healed.
+const INCR_LUA =
+  'local n = redis.call("incr", KEYS[1]) if n == 1 or redis.call("ttl", KEYS[1]) == -1 then redis.call("expire", KEYS[1], ARGV[1]) end return n';
 const RELEASE_LUA =
   'if redis.call("get", KEYS[1]) == ARGV[1] then return redis.call("del", KEYS[1]) else return 0 end';
 
@@ -101,9 +117,19 @@ export function createKv(redisUrl: string | null, opts: CreateKvOptions = {}): K
     // Errors surface through command rejections; this listener prevents unhandled 'error' events.
   });
 
+  let connecting: Promise<void> | null = null;
+  function ensureConnected(): Promise<void> {
+    if (connecting) return connecting;
+    if (redis.status !== 'wait' && redis.status !== 'end') return Promise.resolve();
+    connecting = redis.connect().finally(() => {
+      connecting = null;
+    });
+    return connecting;
+  }
+
   async function run<T>(op: () => Promise<T>, fallback: () => Promise<T>): Promise<T> {
     try {
-      if (redis.status === 'wait' || redis.status === 'end') await redis.connect();
+      await ensureConnected();
       return await op();
     } catch (err) {
       if (!logged) {
@@ -119,12 +145,7 @@ export function createKv(redisUrl: string | null, opts: CreateKvOptions = {}): K
   return {
     incrWithTtl: (key, ttlSec) =>
       run(
-        async () => {
-          const k = PREFIX + key;
-          const n = await redis.incr(k);
-          if (n === 1) await redis.expire(k, ttlSec);
-          return n;
-        },
+        async () => Number(await redis.eval(INCR_LUA, 1, PREFIX + key, ttlSec)),
         () => memory.incrWithTtl(key, ttlSec),
       ),
     setNx: (key, val, ttlMs) =>
@@ -158,7 +179,7 @@ export function createKv(redisUrl: string | null, opts: CreateKvOptions = {}): K
       ),
     async healthy() {
       try {
-        if (redis.status === 'wait' || redis.status === 'end') await redis.connect();
+        await ensureConnected();
         return (await redis.ping()) === 'PONG';
       } catch {
         return false;

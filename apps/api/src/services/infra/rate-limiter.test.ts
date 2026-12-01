@@ -1,4 +1,5 @@
 import { Hono } from 'hono';
+import { Redis } from 'ioredis';
 import { describe, expect, it } from 'vitest';
 import { ApiError } from '../../middleware/errors.js';
 import { rateLimitMiddleware } from '../../middleware/rate-limit.js';
@@ -38,6 +39,16 @@ describe('MemoryKv', () => {
     expect(await kv.incrWithTtl('c', 10)).toBe(2);
     clock.advance(5000);
     expect(await kv.incrWithTtl('c', 10)).toBe(1);
+  });
+
+  it('sweeps expired entries opportunistically', async () => {
+    const clock = fakeClock();
+    const kv = new MemoryKv(clock.now);
+    for (let i = 0; i < 50; i++) await kv.set(`old${i}`, '1', 1);
+    clock.advance(2000);
+    for (let i = 0; i < 60; i++) await kv.set(`new${i}`, '1', 100);
+    const size = (kv as unknown as { store: Map<string, unknown> }).store.size;
+    expect(size).toBe(60);
   });
 
   it('setNx only succeeds when the key is absent or expired', async () => {
@@ -152,6 +163,49 @@ describe('createKv', () => {
     expect(await kv.get(`${key}:s`)).toBeNull();
     await kv.del(key);
     await kv.close?.();
+  });
+});
+
+describe('createKv atomic counter (live Redis)', () => {
+  it('sets a TTL on first incr and heals a pre-existing TTL-less key', async (ctx) => {
+    const kv = createKv('redis://localhost:6379');
+    if (!(await kv.healthy())) {
+      await kv.close?.();
+      ctx.skip();
+      return;
+    }
+    const raw = new Redis('redis://localhost:6379');
+    const key = `test:ttl:${Math.random().toString(36).slice(2)}`;
+    try {
+      expect(await kv.incrWithTtl(key, 30)).toBe(1);
+      expect(await raw.ttl(`da:${key}`)).toBeGreaterThan(0);
+      await raw.persist(`da:${key}`);
+      expect(await raw.ttl(`da:${key}`)).toBe(-1);
+      expect(await kv.incrWithTtl(key, 30)).toBe(2);
+      expect(await raw.ttl(`da:${key}`)).toBeGreaterThan(0);
+    } finally {
+      await raw.del(`da:${key}`);
+      raw.disconnect();
+      await kv.close?.();
+    }
+  });
+
+  it('does not fall back spuriously for concurrent first calls', async (ctx) => {
+    const messages: string[] = [];
+    const kv = createKv('redis://localhost:6379', { onFallback: (m) => messages.push(m) });
+    if (!(await kv.healthy())) {
+      await kv.close?.();
+      ctx.skip();
+      return;
+    }
+    await kv.close?.();
+    const fresh = createKv('redis://localhost:6379', { onFallback: (m) => messages.push(m) });
+    const key = `test:conc:${Math.random().toString(36).slice(2)}`;
+    const results = await Promise.all([1, 2, 3, 4, 5].map(() => fresh.incrWithTtl(key, 5)));
+    expect(results.sort()).toEqual([1, 2, 3, 4, 5]);
+    expect(messages).toHaveLength(0);
+    await fresh.del(key);
+    await fresh.close?.();
   });
 });
 
