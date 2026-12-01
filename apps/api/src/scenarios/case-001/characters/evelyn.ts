@@ -45,6 +45,8 @@ export const evelyn: CharacterDefinition = {
       disclosureRules: [
         { type: 'topic_match', characterId: 'evelyn', triggerIds: ['study', 'letter'] },
         { type: 'presented_clue', characterId: 'evelyn', requiredClueIds: ['clue_study_entry'] },
+        // Mirrors the clue_study_entry route: the camera gap contradicts her Grand Hall story.
+        { type: 'presented_clue', characterId: 'evelyn', requiredClueIds: ['clue_security_gap'] },
       ],
     },
     {

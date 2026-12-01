@@ -67,14 +67,8 @@ export const mara: CharacterDefinition = {
       content:
         'There was professional tension between her and Silas over how the archive should be kept. She will describe it only in vague terms.',
       truthType: 'canonical',
-      concealByDefault: true,
-      disclosureRules: [
-        {
-          type: 'topic_match',
-          characterId: 'mara',
-          triggerIds: ['restoration', 'silas_revelation', 'archive_discrepancy'],
-        },
-      ],
+      concealByDefault: false,
+      disclosureRules: [],
     },
     {
       id: 'secret_mara_reel_excuse',

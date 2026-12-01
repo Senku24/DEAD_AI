@@ -66,7 +66,7 @@ export const demoLines: Record<CharacterId, DemoLineSet> = {
       body_condition: [
         'I examined him after the door was forced. The condition of the body places death between 9:04 and 9:09. I will spare you the clinical detail.',
         'His body told me more than the speakers did. Death came between 9:04 and 9:09, well before the 9:17 message.',
-        'I examined Silas at 9:24, when the room was opened. The signs were consistent. He died between 9:04 and 9:09.',
+        'I examined Silas once I reached the room, after the door had been forced. The signs were consistent. He died between 9:04 and 9:09.',
       ],
       medical_state: [
         'Silas had a serious condition. It did not kill him tonight. From what I saw of the body, he died between 9:04 and 9:09.',
@@ -101,8 +101,8 @@ export const demoLines: Record<CharacterId, DemoLineSet> = {
       ],
       echo_room_access: [
         "Who went in? Mara's credential did. 9:03 in, 9:08 out. The latch locks itself when the door shuts, which is why we had to force it at 9:24.",
-        "Only one credential opened the Echo Room in that stretch. Mara's. 9:03 to 9:08. I don't know what she was doing in there.",
-        "Mara's badge went in at 9:03 and out at 9:08. Room seals itself behind you, magnetic latch. Nobody else badged in before we forced it.",
+        "Mara's credential opened the Echo Room at 9:03 and logged out at 9:08. What she was doing in there, I can't tell you.",
+        "Mara's badge went in at 9:03 and out at 9:08. Room seals itself behind you, magnetic latch. That's why we had to force it.",
       ],
       security_records: [
         "Security export shows Mara's credential in the Echo Room from 9:03 to 9:08. And yes, Silas was going to fire me over my logs. Doesn't change what they say.",
@@ -147,8 +147,8 @@ export const demoLines: Record<CharacterId, DemoLineSet> = {
       ],
       recording: [
         "I have a recording, detective. I don't have a confession. Yes, I recorded parts of the evening without asking. Hardly the worst thing that happened here.",
-        "Did I record people? Some of the evening, quietly. It's unethical, I know. It's also why I can tell you the 9:17 message wasn't live.",
-        'Fine. I was recording. Conversations, the room, bits of the evening. If you want my ethics, ask later. If you want the truth about 9:17, ask now.',
+        "Did I record people? Some of the evening, quietly. It's unethical, I know. I'd still rather you judge me on what's on the tape.",
+        'Fine. I was recording. Conversations, the room, bits of the evening. If you want my ethics, ask later. If you want something useful, ask me about the tape.',
       ],
       collection_irregularities: [
         "My source swore some of the originals in this collection weren't originals anymore. Restoration copies on the shelves. I never got proof. I came here hoping for it.",
@@ -171,19 +171,19 @@ export const demoLines: Record<CharacterId, DemoLineSet> = {
     ],
     topics: {
       archive_discrepancy: [
-        'Every item in that archive has a catalogue number and a condition report. Discrepancies are what restoration is for, detective.',
-        'A collection this old is never perfectly consistent. Labels drift. Conditions change. I would not call that a discrepancy so much as a history.',
-        'If you have found an error in the catalogue, show me and I will correct it. That is my work. It was always my work.',
+        'Every item in that archive has a catalogue number and a condition report. If an entry troubles you, show it to me and we will look at it together.',
+        'A collection this old is never perfectly consistent. Labels drift. Conditions change. I would be careful about calling history a discrepancy.',
+        'If you have found an error in the catalogue, show me. That is my work. It was always my work.',
       ],
       missing_masters: [
-        'Nothing in that archive is missing. Some materials are in restoration, which is not the same thing.',
         'Masters are fragile, detective. They are handled, transferred, preserved. People who do not do this work often mistake care for concealment.',
-        'You will find every catalogued recording accounted for. Whether they are kept the way Silas preferred is a separate question.',
+        'How the masters are kept was a matter between Silas and me. I would rather discuss it with someone who understands the work.',
+        'Whether recordings are kept the way Silas preferred is a separate question from whether they are cared for. Mine always were.',
       ],
       restoration: [
         'I was restoring a damaged tape between 9:00 and 9:20. The workstation will show it was running. That is what restoration looks like.',
         'Restoration is slow, careful work. I was in the archive between 9:00 and 9:20, with a tape that needed me more than any of the guests did.',
-        'The tape I was restoring had water damage at the edges. Between 9:00 and 9:20 I gave it my full attention. I did not hear much else.',
+        'Between 9:00 and 9:20 I gave a damaged tape my full attention. Restoration does not forgive distraction.',
       ],
       silas_revelation: [
         'Silas enjoyed announcements. At 9:30 he intended to embarrass someone. He was good at that.',

@@ -59,6 +59,8 @@ export const soren: CharacterDefinition = {
       disclosureRules: [
         { type: 'topic_match', characterId: 'soren', triggerIds: ['medical_records'] },
         { type: 'presented_clue', characterId: 'soren', requiredClueIds: ['clue_medical_record'] },
+        // Mirrors the clue_medical_record route.
+        { type: 'presented_clue', characterId: 'soren', requiredClueIds: ['clue_medical_window'] },
       ],
     },
   ],

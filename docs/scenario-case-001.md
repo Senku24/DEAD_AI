@@ -85,11 +85,11 @@ times from them.
 
 | Secret | Owner | Gate (any one) | Notes |
 |---|---|---|---|
-| `secret_evelyn_letter_theft` | Evelyn | topics `study`, `letter` · presented `clue_study_entry` | Red herring |
+| `secret_evelyn_letter_theft` | Evelyn | topics `study`, `letter` · presented `clue_study_entry` · presented `clue_security_gap` | Red herring; covers every `clue_study_entry` route |
 | `secret_evelyn_motive_will` | Evelyn | topics `will`, `inheritance` (the `will` topic also covers "the argument") | Motive |
 | `secret_evelyn_mara_corridor` | Evelyn | topic `mara_movements` | Saw Mara near the archive corridor shortly before 9:10, time uncertain |
 | `secret_soren_death_window` | Soren | same routes as `clue_medical_window` | Keeps dialogue in step with the clue |
-| `secret_soren_falsified_report` | Soren | topic `medical_records` · presented `clue_medical_record` | Red herring motive |
+| `secret_soren_falsified_report` | Soren | topic `medical_records` · presented `clue_medical_record` · presented `clue_medical_window` | Red herring motive; covers every `clue_medical_record` route |
 | `secret_jonah_access_export` | Jonah | same routes as `clue_access_log` | Keeps dialogue in step with the clue |
 | `secret_jonah_camera_disabled` | Jonah | topic `camera_outage` · presented `clue_security_gap` | Courier left before 8:30, unrelated |
 | `secret_jonah_motive_firing` | Jonah | topic `security_records` · presented `clue_security_gap` | Motive |
@@ -100,11 +100,15 @@ times from them.
 | `secret_mara_murder` | Mara | **postGameOnly**, no rules | Never disclosed live |
 | `secret_mara_scheduled` | Mara | **postGameOnly**, no rules | Never disclosed live |
 | `secret_mara_theft` | Mara | no rules (always concealed) | Covered live only by the catalog slip |
-| `secret_mara_professional_conflict` | Mara | topics `restoration`, `silas_revelation`, `archive_discrepancy` | Vague tension only |
+| `secret_mara_professional_conflict` | Mara | `concealByDefault: false` (always disclosable) | Vague tension only |
 | `secret_mara_reel_excuse` | Mara | presented `clue_access_log` | "Retrieved a damaged reel" evasion |
 | `secret_mara_replay_excuse` | Mara | presented `clue_audio_anomaly` | "System replays stored material" evasion, denies scheduling |
 | `secret_mara_catalog_slip` | Mara | topics `archive_discrepancy`, `missing_masters` with `clue_access_log` discovered | Mirrors the hard `clue_archive_theft` route |
 | `secret_mara_strained` | Mara | presented both `clue_medical_window` and `clue_access_log` | Evasions become visibly strained; still no admission |
+
+Invariant (tested): for every clue route, the source character's matching secret has an equal-or-looser
+gate, so dialogue may always say what an unlocked clue reveals. `restoration` gates nothing; it only
+steers Mara's demo lines.
 
 Live play never produces a confession. The guardrail rejects confession phrasing from every character,
 Mara's murder and scheduling secrets are post-game only, and non-murderers have no secret that admits

@@ -247,8 +247,12 @@ describe('case 001 clue routes', () => {
     }
   });
 
-  it('every topic has at least 4 compilable patterns and is used by a rule', () => {
-    const used = new Set(allRules().flatMap((r) => r.triggerIds ?? []));
+  it('every topic has at least 4 compilable patterns and is used by a rule or demo lines', () => {
+    // Some §11.4 topics (e.g. Mara's `restoration`) only steer demo/dialogue and gate nothing.
+    const used = new Set([
+      ...allRules().flatMap((r) => r.triggerIds ?? []),
+      ...CHARACTER_IDS.flatMap((id) => Object.keys(demoLines[id].topics)),
+    ]);
     for (const t of case001.topics) {
       expect(t.patterns.length, t.id).toBeGreaterThanOrEqual(4);
       for (const p of t.patterns) expect(() => new RegExp(p, 'i'), p).not.toThrow();
@@ -280,7 +284,8 @@ describe('case 001 clue routes', () => {
     ['celia', 'any irregularities in the collection?', 'clue_archive_theft'],
     ['celia', 'what did your source tell you about the archive?', 'clue_archive_theft'],
     ['jonah', 'who went into the echo room?', 'clue_access_log'],
-    ['jonah', 'who had access to that room?', 'clue_access_log'],
+    ['jonah', 'who else had access to the listening room?', 'clue_access_log'],
+    ['jonah', 'did anyone go in there?', 'clue_access_log'],
     ['jonah', 'can i see the badge records?', 'clue_access_log'],
     ['jonah', 'what do the door logs show?', 'clue_access_log'],
     ['jonah', 'why did the cameras fail?', 'clue_security_gap'],
@@ -323,6 +328,30 @@ describe('case 001 clue routes', () => {
   ])('celia + %j does not leak the archive theft', (text) => {
     expect(unlocksFor('celia', text)).not.toContain('clue_archive_theft');
   });
+
+  it.each([
+    ['evelyn', 'why were you in the conservatory?', 'clue_study_entry'],
+    ['evelyn', 'what were you doing in the grand hall?', 'clue_study_entry'],
+    ['evelyn', 'how did you get along with your mother?', 'clue_study_entry'],
+    ['evelyn', 'tell me about the documents you brought', 'clue_study_entry'],
+    ['celia', "what's your lead on this?", 'clue_archive_theft'],
+    ['celia', "doesn't it seem odd that you came tonight?", 'clue_audio_anomaly'],
+    ['celia', 'what did you hear about his plan?', 'clue_audio_anomaly'],
+    ['jonah', 'did anyone go inside the conservatory?', 'clue_access_log'],
+    ['jonah', 'who was in the room with you?', 'clue_access_log'],
+    ['soren', 'what did you see in the hall?', 'clue_medical_window'],
+    ['soren', 'did you check on him earlier?', 'clue_medical_window'],
+  ] as const)('%s + %j does not unlock %s', (characterId, text, clueId) => {
+    expect(unlocksFor(characterId, text)).not.toContain(clueId);
+  });
+
+  it.each([
+    ['will', 'he called three nights in a row'],
+    ['inheritance', 'the storm cost me money'],
+    ['inheritance', 'this estate is cold'],
+  ])('%s topic ignores %j', (topic, text) => {
+    expect(topicsFor(text)).not.toContain(topic);
+  });
 });
 
 describe('case 001 secrets', () => {
@@ -355,6 +384,38 @@ describe('case 001 secrets', () => {
           clues.every((id) => r.requiredClueIds?.includes(id)),
       ),
     ).toBe(true);
+  });
+
+  it('every clue route is matched by an equal-or-looser gate on the source secret', () => {
+    // Dialogue must be allowed to say what the clue reveals whenever the clue unlocks.
+    const routeSecret: Record<string, Partial<Record<CharacterId, string>>> = {
+      clue_medical_window: { soren: 'secret_soren_death_window' },
+      clue_medical_record: { soren: 'secret_soren_falsified_report' },
+      clue_audio_anomaly: { celia: 'secret_celia_audio_anomaly' },
+      clue_access_log: { jonah: 'secret_jonah_access_export' },
+      clue_security_gap: { jonah: 'secret_jonah_camera_disabled' },
+      clue_study_entry: { evelyn: 'secret_evelyn_letter_theft' },
+      clue_archive_theft: { mara: 'secret_mara_catalog_slip', celia: 'secret_celia_source_tip' },
+    };
+    const isTopic = (t: UnlockRule['type']) => t === 'topic_match' || t === 'question_intent';
+    const subset = (a: string[] = [], b: string[] = []) => a.every((x) => b.includes(x));
+    for (const c of case001.clues.filter((cl) => !cl.alwaysAvailable)) {
+      for (const r of c.unlockRules) {
+        const owner = r.characterId;
+        if (!owner) throw new Error(`${c.id} rule without characterId`);
+        const secretId = routeSecret[c.id]?.[owner];
+        expect(secretId, `${c.id}:${owner}`).toBeDefined();
+        const secret = character(owner).secrets.find((x) => x.id === secretId);
+        const covered = secret?.disclosureRules.some(
+          (g) =>
+            g.characterId === owner &&
+            (g.type === r.type || (isTopic(g.type) && isTopic(r.type))) &&
+            subset(r.triggerIds, g.triggerIds) &&
+            subset(g.requiredClueIds, r.requiredClueIds),
+        );
+        expect(covered, `${c.id} ${r.type} ${JSON.stringify(r)} vs ${secretId}`).toBe(true);
+      }
+    }
   });
 
   it('disclosure rules only reference their own character', () => {
