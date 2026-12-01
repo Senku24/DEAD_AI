@@ -31,7 +31,9 @@ describe('registry', () => {
     expect(() => getScenario('nope', '1.0.0')).toThrowError(
       expect.objectContaining({ code: 'INVALID_REQUEST' }),
     );
-    expect(() => getScenario(case001.id, '9.9.9')).toThrow();
+    expect(() => getScenario(case001.id, '9.9.9')).toThrowError(
+      expect.objectContaining({ code: 'INVALID_REQUEST', status: 400 }),
+    );
   });
 
   it('validates all scenarios', () => {

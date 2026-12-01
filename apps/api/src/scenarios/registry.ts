@@ -1,19 +1,6 @@
-import {
-  ScenarioDefinitionSchema,
-  type ErrorCode,
-  type ScenarioDefinition,
-} from '@dead-air/shared';
+import { ScenarioDefinitionSchema, type ScenarioDefinition } from '@dead-air/shared';
+import { ApiError } from '../middleware/errors';
 import { case001 } from './case-001';
-
-/** Raised for lookups that cannot be served; carries the public API error code. */
-export class ScenarioRegistryError extends Error {
-  readonly code: ErrorCode = 'INVALID_REQUEST';
-
-  constructor(message: string) {
-    super(message);
-    this.name = 'ScenarioRegistryError';
-  }
-}
 
 const SCENARIOS: readonly ScenarioDefinition[] = [case001];
 
@@ -23,7 +10,7 @@ function key(id: string, version: string): string {
 
 export function getScenario(id: string, version: string): ScenarioDefinition {
   const found = SCENARIOS.find((s) => key(s.id, s.version) === key(id, version));
-  if (!found) throw new ScenarioRegistryError(`Unknown scenario ${key(id, version)}`);
+  if (!found) throw new ApiError('INVALID_REQUEST', `Unknown scenario ${key(id, version)}`);
   return found;
 }
 
