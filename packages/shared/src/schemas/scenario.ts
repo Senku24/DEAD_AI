@@ -12,14 +12,48 @@ export const FactDefinitionSchema = z.object({
 });
 export type FactDefinition = z.infer<typeof FactDefinitionSchema>;
 
-export const UnlockRuleSchema = z.object({
-  type: z.enum(['topic_match', 'question_intent', 'presented_clue', 'fact_known', 'phase_elapsed']),
-  characterId: CharacterIdSchema.optional(),
-  triggerIds: z.array(z.string()).optional(),
-  requiredClueIds: z.array(ClueIdSchema).optional(),
-  requiredFactIds: z.array(z.string()).optional(),
-  minElapsedSeconds: z.number().nonnegative().optional(),
-});
+export const UnlockRuleSchema = z
+  .object({
+    type: z.enum([
+      'topic_match',
+      'question_intent',
+      'presented_clue',
+      'fact_known',
+      'phase_elapsed',
+    ]),
+    characterId: CharacterIdSchema.optional(),
+    triggerIds: z.array(z.string()).optional(),
+    requiredClueIds: z.array(ClueIdSchema).optional(),
+    requiredFactIds: z.array(z.string()).optional(),
+    minElapsedSeconds: z.number().nonnegative().optional(),
+  })
+  .superRefine((rule, ctx) => {
+    const require = (ok: boolean, path: string, message: string) => {
+      if (!ok) ctx.addIssue({ code: 'custom', path: [path], message });
+    };
+    switch (rule.type) {
+      case 'topic_match':
+      case 'question_intent':
+        require(rule.characterId !== undefined, 'characterId', `${rule.type} requires characterId`);
+        require((rule.triggerIds?.length ?? 0) >
+          0, 'triggerIds', `${rule.type} requires triggerIds`);
+        break;
+      case 'presented_clue':
+        require(rule.characterId !==
+          undefined, 'characterId', 'presented_clue requires characterId');
+        require((rule.requiredClueIds?.length ?? 0) >
+          0, 'requiredClueIds', 'presented_clue requires requiredClueIds');
+        break;
+      case 'fact_known':
+        require((rule.requiredFactIds?.length ?? 0) >
+          0, 'requiredFactIds', 'fact_known requires requiredFactIds');
+        break;
+      case 'phase_elapsed':
+        require(rule.minElapsedSeconds !==
+          undefined, 'minElapsedSeconds', 'phase_elapsed requires minElapsedSeconds');
+        break;
+    }
+  });
 export type UnlockRule = z.infer<typeof UnlockRuleSchema>;
 
 export const DisclosureRuleSchema = UnlockRuleSchema;
