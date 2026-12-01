@@ -1,0 +1,14 @@
+export const MAX_INPUT_CHARS = 1200;
+export const MAX_TURNS_PER_SESSION = 30;
+export const MAX_TURNS_PER_WINDOW = 3;
+export const TURN_RATE_WINDOW_SECONDS = 10;
+export const MAX_SESSIONS_PER_IP_PER_HOUR = 3;
+export const MAX_VOICE_UTTERANCE_SECONDS = 20;
+export const MAX_VOICE_TURNS_PER_SESSION = 15;
+export const MAX_TTS_CHARS = 900;
+export const DIALOGUE_TARGET_MIN_WORDS = 25;
+export const DIALOGUE_TARGET_MAX_WORDS = 55;
+export const DIALOGUE_HARD_CAP_WORDS = 90;
+export const MAX_PRESENTED_CLUES = 3;
+export const DEFAULT_OPENAI_TEXT_TIMEOUT_MS = 16000;
+export const SESSION_RETENTION_HOURS = 24;
