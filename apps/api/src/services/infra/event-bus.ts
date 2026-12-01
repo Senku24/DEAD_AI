@@ -34,4 +34,8 @@ export class EventBus {
       if (current.size === 0) this.listeners.delete(sessionId);
     };
   }
+
+  listenerCount(sessionId: string): number {
+    return this.listeners.get(sessionId)?.size ?? 0;
+  }
 }

@@ -10,6 +10,7 @@ import { requestId } from './middleware/request-id.js';
 import type { LlmProvider } from './providers/llm/types.js';
 import type { SpeechToTextProvider } from './providers/speech-to-text/types.js';
 import type { TextToSpeechProvider } from './providers/text-to-speech/types.js';
+import { eventRoutes } from './routes/events.js';
 import { healthRoutes } from './routes/health.js';
 import { sessionRoutes } from './routes/sessions.js';
 import type { EventBus } from './services/infra/event-bus.js';
@@ -28,6 +29,8 @@ export interface AppDeps {
   now: () => Date;
   /** Runtime-specific connection address lookup (Bun in server.ts); absent in tests. */
   getClientIp?: ClientIpResolver;
+  /** SSE timer overrides (tests); defaults are 5s clock / 15s ping. */
+  sse?: { clockIntervalMs?: number; pingIntervalMs?: number };
 }
 
 export type AppEnv = { Variables: { deps: AppDeps; requestId: string; session: GameSession } };
@@ -85,6 +88,7 @@ export function createApp(deps: AppDeps): Hono<AppEnv> {
 
   app.route('/v1', healthRoutes);
   app.route('/v1', sessionRoutes);
+  app.route('/v1', eventRoutes);
 
   app.onError(errorHandler);
   app.notFound(notFoundHandler);
