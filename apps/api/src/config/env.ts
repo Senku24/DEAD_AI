@@ -58,6 +58,7 @@ const EnvSchema = z.object({
   ENABLE_AUDIO_AMBIENCE: boolString(true),
   ENABLE_DEMO_MODE: boolString(false),
   TRUST_PROXY: boolString(false),
+  TRUST_PROXY_HOPS: positiveInt(1),
   LOG_LEVEL: withDefault(
     z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']),
     'info',
@@ -89,6 +90,7 @@ export interface AppConfig {
   logLevel: 'fatal' | 'error' | 'warn' | 'info' | 'debug' | 'trace' | 'silent';
   sentryDsn: string | null;
   trustProxy: boolean;
+  trustProxyHops: number;
 }
 
 export function loadConfig(env: Record<string, string | undefined>): AppConfig {
@@ -165,5 +167,6 @@ export function loadConfig(env: Record<string, string | undefined>): AppConfig {
     logLevel: e.LOG_LEVEL,
     sentryDsn: e.SENTRY_DSN ?? null,
     trustProxy: e.TRUST_PROXY,
+    trustProxyHops: e.TRUST_PROXY_HOPS,
   };
 }

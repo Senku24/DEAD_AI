@@ -136,7 +136,10 @@ export class SessionService {
       session.startedAt && offset !== undefined
         ? new Date(session.startedAt.getTime() + offset * 1000)
         : session.phaseStartedAt;
-    return this.sessions.setPhase(session.id, state.phase, phaseStartedAt, state.phaseEndsAt);
+    await this.sessions.setPhase(session.id, state.phase, phaseStartedAt, state.phaseEndsAt);
+    const fresh = await this.sessions.findById(session.id);
+    if (!fresh) throw new ApiError('SESSION_NOT_FOUND');
+    return fresh;
   }
 
   /** Starts the clock. Idempotent: a second call returns the stored timestamps. */
@@ -250,19 +253,13 @@ export class SessionService {
       session.id,
       character.id,
     );
-    return rows.flatMap((row) =>
-      row.role === 'SYSTEM'
-        ? []
-        : [
-            {
-              id: row.id,
-              role: row.role,
-              content: row.content,
-              createdAt: row.createdAt.toISOString(),
-              mode: row.interactionMode,
-            },
-          ],
-    );
+    return rows.map((row) => ({
+      id: row.id,
+      role: row.role === 'USER' ? 'USER' : 'CHARACTER',
+      content: row.content,
+      createdAt: row.createdAt.toISOString(),
+      mode: row.interactionMode,
+    }));
   }
 
   async delete(session: GameSession): Promise<void> {

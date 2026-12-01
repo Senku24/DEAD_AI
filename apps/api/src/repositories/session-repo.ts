@@ -29,12 +29,19 @@ export function createSessionRepo(db: Db) {
           data: { ...data, phase: 'INTERROGATION' },
         })
       ).count,
-    setPhase: (
+    /** Never overwrites an expiry/accusation and never throws on a concurrently deleted row. */
+    setPhase: async (
       id: string,
       phase: GamePhase,
       phaseStartedAt: Date | null,
       phaseEndsAt: Date | null,
-    ) => db.gameSession.update({ where: { id }, data: { phase, phaseStartedAt, phaseEndsAt } }),
+    ) =>
+      (
+        await db.gameSession.updateMany({
+          where: { id, status: 'ACTIVE', accusedAt: null },
+          data: { phase, phaseStartedAt, phaseEndsAt },
+        })
+      ).count,
     /** Loss-by-timeout, applied only if the player has not already accused. */
     expire: async (id: string, deadlineAt: Date) =>
       (

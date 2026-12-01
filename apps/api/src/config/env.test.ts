@@ -16,6 +16,12 @@ describe('loadConfig', () => {
     expect(config.redisUrl).toBeNull();
     expect(config.port).toBe(3001);
     expect(config.trustProxy).toBe(false);
+    expect(config.trustProxyHops).toBe(1);
+  });
+
+  it('parses TRUST_PROXY_HOPS and rejects values below 1', () => {
+    expect(loadConfig({ ...minimal, TRUST_PROXY_HOPS: '2' }).trustProxyHops).toBe(2);
+    expect(() => loadConfig({ ...minimal, TRUST_PROXY_HOPS: '0' })).toThrow();
   });
 
   it('is not demo mode when key and model are set and demo flag is off', () => {

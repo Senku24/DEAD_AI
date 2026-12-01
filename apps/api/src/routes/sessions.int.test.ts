@@ -191,10 +191,24 @@ describe('POST /v1/sessions', () => {
     expect((await create('9.9.9.9')).res.status).toBe(201);
   });
 
-  it('uses only the first x-forwarded-for hop, and ignores it without trustProxy', async () => {
-    for (let i = 0; i < 3; i += 1) await create('7.7.7.7, 1.1.1.1');
-    expect((await create('7.7.7.7, 2.2.2.2')).res.status).toBe(429);
+  it('takes the rightmost trusted hop, ignoring spoofed leftmost entries', async () => {
+    for (let i = 0; i < 3; i += 1)
+      expect((await create(`spoof-${i}, 7.7.7.7`)).res.status).toBe(201);
+    expect((await create('spoof-x, 7.7.7.7')).res.status).toBe(429);
+    const rows = await prisma.gameSession.findMany({ select: { ipHash: true } });
+    expect(new Set(rows.map((r) => r.ipHash)).size).toBe(1);
+  });
 
+  it('honours TRUST_PROXY_HOPS and falls back to the connection address on short chains', async () => {
+    app = build({ TRUST_PROXY_HOPS: '2' });
+    for (let i = 0; i < 3; i += 1) await create(`5.5.5.5, proxy-${i}`);
+    expect((await create('5.5.5.5, other')).res.status).toBe(429);
+    // One entry with hops=2 is not trustworthy: shares the "unknown" connection bucket.
+    for (let i = 0; i < 3; i += 1) expect((await create(`4.4.4.${i}`)).res.status).toBe(201);
+    expect((await create('4.4.4.99')).res.status).toBe(429);
+  });
+
+  it('ignores x-forwarded-for entirely without trustProxy', async () => {
     app = build({ TRUST_PROXY: 'false' });
     for (let i = 0; i < 3; i += 1) expect((await create(`6.6.6.${i}`)).res.status).toBe(201);
     expect((await create('6.6.6.99')).res.status).toBe(429);
@@ -396,6 +410,19 @@ describe('expiry', () => {
     expect(row.accusedAt?.toISOString()).toBe(new Date(T0.getTime() + 405_000).toISOString());
     expect(await prisma.gameEvent.count({ where: { type: 'session.expired' } })).toBe(1);
     expect(events).toEqual([{ type: 'session.expired' }]);
+  });
+
+  it('concurrent reads past the deadline write exactly one event and end EXPIRED', async () => {
+    const { player } = await create();
+    await mutate(player, 'POST', `/sessions/${player.sessionId}/start`);
+    clock = new Date(T0.getTime() + 406_000);
+    const [a, b] = await Promise.all([state(player), state(player)]);
+    expect([a.phase, b.phase]).toEqual(['EXPIRED', 'EXPIRED']);
+    expect(await prisma.gameEvent.count({ where: { type: 'session.expired' } })).toBe(1);
+    expect(await prisma.gameSession.findFirstOrThrow()).toMatchObject({
+      status: 'EXPIRED',
+      phase: 'EXPIRED',
+    });
   });
 
   it('does not expire a session that already accused', async () => {
