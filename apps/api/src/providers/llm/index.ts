@@ -1,12 +1,12 @@
 import type { AppConfig } from '../../config/env.js';
-import { ProviderError, type LlmProvider } from './types.js';
+import { case001 } from '../../scenarios/case-001/index.js';
+import { DemoLlmProvider } from './demo.js';
+import { OpenAiResponsesProvider } from './openai-responses.js';
+import type { LlmProvider } from './types.js';
 
-/** Provider adapters are wired in a later task; until then every turn reports the provider as unavailable. */
-// eslint-disable-next-line @typescript-eslint/no-unused-vars -- config is consumed once adapters are wired
-export function createLlmProvider(_config: AppConfig): LlmProvider {
-  return {
-    kind: 'demo',
-    generateCharacterTurn: () =>
-      Promise.reject(new ProviderError('unavailable', false, 'LLM providers not wired yet')),
-  };
+export function createLlmProvider(config: AppConfig): LlmProvider {
+  const { apiKey, model, timeoutMs } = config.ai;
+  if (config.flags.demoMode || apiKey === null || model === null)
+    return new DemoLlmProvider(case001);
+  return new OpenAiResponsesProvider({ apiKey, model, timeoutMs });
 }
