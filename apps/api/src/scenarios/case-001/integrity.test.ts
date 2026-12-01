@@ -10,6 +10,7 @@ import {
 import { case001 } from './index';
 import { demoLines } from './demo-lines';
 import { PUBLIC_FACT_IDS } from './facts';
+import { classifyTopics } from '../../services/evidence/topic-classifier';
 
 const OPENING_SECTION_11_4_TOPICS: Record<CharacterId, string[]> = {
   soren: ['death_time', 'body_condition', 'medical_records', '917_message'],
@@ -59,11 +60,7 @@ const knownTimes = (id: CharacterId) =>
   new Set(character(id).knownFactIds.flatMap((f) => timesIn(factById.get(f)?.text ?? '')));
 const publicTimes = new Set(PUBLIC_FACT_IDS.flatMap((f) => timesIn(factById.get(f)?.text ?? '')));
 
-/** Minimal stand-in for the Task 8 classifier: text is assumed already normalised. */
-const topicsFor = (text: string) =>
-  case001.topics
-    .filter((t) => t.patterns.some((p) => new RegExp(p, 'i').test(text)))
-    .map((t) => t.id);
+const topicsFor = (text: string) => classifyTopics(text, case001.topics);
 /** Clues a character would unlock for this text, with nothing discovered or presented. */
 const unlocksFor = (characterId: CharacterId, text: string, discovered: string[] = []) => {
   const topics = topicsFor(text);
