@@ -14,7 +14,11 @@ afterAll(async () => {
 
 const newSession = () =>
   prisma.gameSession.create({
-    data: { publicTokenHash: crypto.randomUUID(), scenarioId: 'dead-air-case-001', scenarioVersion: '1.0.0' },
+    data: {
+      publicTokenHash: crypto.randomUUID(),
+      scenarioId: 'dead-air-case-001',
+      scenarioVersion: '1.0.0',
+    },
   });
 
 describe('prisma client', () => {
@@ -31,7 +35,7 @@ describe('prisma client', () => {
     await prisma.characterMemory.create({ data: { sessionId: session.id, characterId: 'evelyn' } });
     await expect(
       prisma.characterMemory.create({ data: { sessionId: session.id, characterId: 'evelyn' } }),
-    ).rejects.toThrow();
+    ).rejects.toMatchObject({ code: 'P2002' });
   });
 
   it('cascades memory deletion when the session is deleted', async () => {

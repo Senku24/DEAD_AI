@@ -1,3 +1,4 @@
+import { getConnInfo } from 'hono/bun';
 import { loadConfig } from './config/env.js';
 import { createPrisma } from './db/client.js';
 import { createApp, type AppDeps } from './app.js';
@@ -27,10 +28,15 @@ const deps: AppDeps = {
   bus: new EventBus(),
   logger,
   now: () => new Date(),
+  getClientIp: (c) => getConnInfo(c).remote.address,
 };
 
 const app = createApp(deps);
 startBackgroundJobs(deps);
 
-Bun.serve({ port: config.port, fetch: app.fetch, idleTimeout: 255 });
+Bun.serve({
+  port: config.port,
+  fetch: (req, server) => app.fetch(req, { server }),
+  idleTimeout: 255,
+});
 logger.info({ port: config.port }, 'dead-air api listening');

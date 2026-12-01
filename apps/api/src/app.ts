@@ -1,6 +1,7 @@
 import { Hono } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import { cors } from 'hono/cors';
+import type { GameSession } from '../generated/prisma/client.js';
 import type { AppConfig } from './config/env.js';
 import type { PrismaClient } from './db/client.js';
 import type { Logger } from './logger.js';
@@ -10,7 +11,9 @@ import type { LlmProvider } from './providers/llm/types.js';
 import type { SpeechToTextProvider } from './providers/speech-to-text/types.js';
 import type { TextToSpeechProvider } from './providers/text-to-speech/types.js';
 import { healthRoutes } from './routes/health.js';
+import { sessionRoutes } from './routes/sessions.js';
 import type { EventBus } from './services/infra/event-bus.js';
+import type { ClientIpResolver } from './services/infra/client-ip.js';
 import type { Kv } from './services/infra/kv.js';
 
 export interface AppDeps {
@@ -23,9 +26,11 @@ export interface AppDeps {
   bus: EventBus;
   logger: Logger;
   now: () => Date;
+  /** Runtime-specific connection address lookup (Bun in server.ts); absent in tests. */
+  getClientIp?: ClientIpResolver;
 }
 
-export type AppEnv = { Variables: { deps: AppDeps; requestId: string } };
+export type AppEnv = { Variables: { deps: AppDeps; requestId: string; session: GameSession } };
 
 export const JSON_BODY_LIMIT_BYTES = 16 * 1024;
 export const AUDIO_BODY_LIMIT_BYTES = 2 * 1024 * 1024;
@@ -69,7 +74,7 @@ export function createApp(deps: AppDeps): Hono<AppEnv> {
       origin: (origin) => (allowed.has(origin) ? origin : null),
       credentials: true,
       allowHeaders: ['content-type', 'x-csrf-token', 'x-request-id'],
-      allowMethods: ['GET', 'POST', 'OPTIONS'],
+      allowMethods: ['GET', 'POST', 'DELETE', 'OPTIONS'],
       exposeHeaders: ['x-request-id'],
       maxAge: 600,
     }),
@@ -79,6 +84,7 @@ export function createApp(deps: AppDeps): Hono<AppEnv> {
   );
 
   app.route('/v1', healthRoutes);
+  app.route('/v1', sessionRoutes);
 
   app.onError(errorHandler);
   app.notFound(notFoundHandler);
