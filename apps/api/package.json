@@ -8,5 +8,9 @@
     "build": "echo 'build not configured yet'",
     "start": "echo 'start not configured yet'",
     "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@dead-air/shared": "workspace:*",
+    "zod": "^4.6.7"
   }
 }

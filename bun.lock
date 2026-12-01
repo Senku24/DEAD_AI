@@ -18,6 +18,10 @@
     "apps/api": {
       "name": "@dead-air/api",
       "version": "0.1.0",
+      "dependencies": {
+        "@dead-air/shared": "workspace:*",
+        "zod": "^4.6.7",
+      },
     },
     "apps/web": {
       "name": "@dead-air/web",
