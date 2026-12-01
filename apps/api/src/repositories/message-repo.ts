@@ -18,6 +18,12 @@ export function createMessageRepo(db: Db) {
           where: { sessionId, role: 'USER' },
         })
       ).map((row) => row.characterId),
+    /** All USER and CHARACTER messages across a session, oldest first. */
+    listAllForSession: (sessionId: string) =>
+      db.characterMessage.findMany({
+        where: { sessionId, role: { in: ['USER', 'CHARACTER'] } },
+        orderBy: { createdAt: 'asc' },
+      }),
     countUserTurns: (sessionId: string) =>
       db.characterMessage.count({ where: { sessionId, role: 'USER' } }),
     countVoiceTurns: (sessionId: string) =>

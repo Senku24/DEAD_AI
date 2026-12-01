@@ -10,6 +10,7 @@ import { requestId } from './middleware/request-id.js';
 import type { LlmProvider } from './providers/llm/types.js';
 import type { SpeechToTextProvider } from './providers/speech-to-text/types.js';
 import type { TextToSpeechProvider } from './providers/text-to-speech/types.js';
+import { accusationRoutes } from './routes/accusation.js';
 import { eventRoutes } from './routes/events.js';
 import { evidenceRoutes } from './routes/evidence.js';
 import { healthRoutes } from './routes/health.js';
@@ -93,6 +94,7 @@ export function createApp(deps: AppDeps): Hono<AppEnv> {
   app.route('/v1', eventRoutes);
   app.route('/v1', turnRoutes);
   app.route('/v1', evidenceRoutes);
+  app.route('/v1', accusationRoutes);
 
   app.onError(errorHandler);
   app.notFound(notFoundHandler);

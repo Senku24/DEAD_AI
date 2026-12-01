@@ -5,12 +5,12 @@ import { createApp, type AppDeps } from './app.js';
 import { createLogger } from './logger.js';
 import { createLlmProvider } from './providers/llm/index.js';
 import { validateAllScenarios } from './scenarios/registry.js';
+import { startCleanupJob } from './jobs/cleanup.js';
 import { EventBus } from './services/infra/event-bus.js';
 import { createKv } from './services/infra/kv.js';
 
-/** Task 18 attaches the hourly session cleanup here. */
 function startBackgroundJobs(deps: AppDeps): void {
-  deps.logger.debug('no background jobs registered');
+  startCleanupJob(deps);
 }
 
 const config = loadConfig(process.env);

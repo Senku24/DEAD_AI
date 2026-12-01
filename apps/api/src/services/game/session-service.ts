@@ -25,6 +25,7 @@ import {
 } from '../../scenarios/public-projection.js';
 import { getScenario } from '../../scenarios/registry.js';
 import { generateToken, hashIp, hashToken } from '../infra/tokens.js';
+import { AccusationService } from './accusation-service.js';
 import { computePhase } from './clock.js';
 import { assertCanAct } from './phase.js';
 
@@ -38,25 +39,15 @@ const NUDGE_CLUES: readonly ClueId[] = [
 type SessionDeps = Pick<AppDeps, 'prisma' | 'bus'>;
 
 /**
- * Persists the loss-by-timeout exactly once: the conditional update only matches a session that
- * is still ACTIVE with no accusation, and the event + publish happen only if it changed a row.
- * Returns the freshly read session either way.
+ * Persists the loss-by-timeout via `AccusationService.accuse(session, null)` so expiry and
+ * accusations share the exact same conditional update and result builder.
  */
 export async function expireSession(
   deps: SessionDeps,
   session: GameSession,
   deadlineAt: Date,
 ): Promise<GameSession> {
-  const expired = await deps.prisma.$transaction(async (tx) => {
-    const changed = await createSessionRepo(tx).expire(session.id, deadlineAt);
-    if (changed > 0) {
-      await tx.gameEvent.create({
-        data: { sessionId: session.id, type: 'session.expired', payload: {} },
-      });
-    }
-    return changed > 0;
-  });
-  if (expired) deps.bus.publish(session.id, { type: 'session.expired' });
+  await new AccusationService({ ...deps, now: () => deadlineAt }).accuse(session, null);
   const fresh = await createSessionRepo(deps.prisma).findById(session.id);
   if (!fresh) throw new ApiError('SESSION_NOT_FOUND');
   return fresh;
