@@ -35,8 +35,8 @@ const ROSTER_NAMES = new Set([
   'Vane', 'Hale', 'Reed', 'March', 'Quill', 'Vale',
   'Silas', 'Evelyn', 'Soren', 'Jonah', 'Celia', 'Mara', 'Rowan',
 ]);
-const TIME = /\b([01]?\d):([0-5]\d)\b/g;
-const DOTTED_TIME = /\b([01]?\d)\.([0-5]\d)\b/g;
+const TIME = /\b([01]?\d|2[0-3]):([0-5]\d)(?=(?:am|pm)?\b)/gi;
+const DOTTED_TIME = /\b([01]?\d|2[0-3])\.([0-5]\d)(?=(?:am|pm)?\b)/gi;
 
 /** "9.17" -> "9:17" so dotted times cannot slip past the time check. */
 export function normalizeTimes(text: string): string {
@@ -82,7 +82,8 @@ export function checkTurn(out: unknown, ctx: GuardrailContext): GuardrailResult 
     const allowedTimes = new Set(sources.flatMap(extractTimes));
     for (const t of extractTimes(dialogue)) if (!allowedTimes.has(t)) reasons.push(`time_not_allowed:${t}`);
 
-    if (CONFESSIONS.some((re) => re.test(dialogue))) reasons.push('confession');
+    const isLivePlay = ctx.phase !== 'REVEAL' && ctx.phase !== 'COMPLETED' && ctx.phase !== 'EXPIRED';
+    if (isLivePlay && CONFESSIONS.some((re) => re.test(dialogue))) reasons.push('confession');
     if (META_LEAKS.some((re) => re.test(dialogue))) reasons.push('meta_leak');
     for (const m of dialogue.matchAll(HONORIFIC_NAME)) {
       const name = m[1] ?? '';

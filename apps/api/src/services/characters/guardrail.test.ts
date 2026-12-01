@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { CharacterId, CharacterTurn, ClueId } from '@dead-air/shared';
 import { case001 } from '../../scenarios/case-001';
-import { checkTurn, type GuardrailContext } from './guardrail';
+import { checkTurn, extractTimes, type GuardrailContext } from './guardrail';
 
 const baseTurn: CharacterTurn = {
   dialogue: 'I was in the study when the lights flickered.',
@@ -71,27 +71,28 @@ describe('checkTurn', () => {
     );
   });
 
-  it('5. enforces the allowed time set (Soren 9:04 ok, 9:03 not, 9.17 normalised)', () => {
+  it('5. enforces the allowed time set (Soren 9:04 ok, 9:03 not, 9.03 normalised, 24h & am/pm)', () => {
     const soren = ctxFor('soren');
     expect(checkTurn(say('He died around 9:04, I would say.'), soren).ok).toBe(true);
     expect(checkTurn(say('Between 9:04 and 9:09 PM.'), soren).ok).toBe(true);
     expect(reasonsOf(say('He died around 9:03.'), soren)).toContain('time_not_allowed:9:03');
     expect(reasonsOf(say('It was 9.03 exactly.'), soren)).toContain('time_not_allowed:9:03');
+    expect(reasonsOf(say('Around 9:03pm.'), soren)).toContain('time_not_allowed:9:03');
+    expect(reasonsOf(say('Around 21:03.'), soren)).toContain('time_not_allowed:21:03');
   });
 
   it('5b. times from presented clue descriptions are allowed', () => {
-    const clue = case001.clues.find((c) => /\b\d{1,2}:\d{2}\b/.test(c.description));
+    const jonah = ctxFor('jonah');
+    const jonahKnownTimes = new Set(
+      case001.publicFacts
+        .filter((f) => jonah.character.knownFactIds.includes(f.id))
+        .flatMap((f) => extractTimes(f.text)),
+    );
+    const clue = case001.clues.find((c) => extractTimes(c.description).some((t) => !jonahKnownTimes.has(t)));
     expect(clue).toBeDefined();
-    const time = /\b([01]?\d):([0-5]\d)\b/.exec(clue!.description)!;
-    const jonahKnown = case001.publicFacts
-      .filter((f) => ctxFor('jonah').character.knownFactIds.includes(f.id))
-      .map((f) => f.text)
-      .join(' ');
-    const t = `${Number(time[1])}:${time[2]}`;
-    if (!jonahKnown.includes(t)) {
-      expect(reasonsOf(say(`At ${t}.`), ctxFor('jonah'))).toContain(`time_not_allowed:${t}`);
-      expect(checkTurn(say(`At ${t}.`), ctxFor('jonah', { presentedClueIds: [clue!.id as ClueId] })).ok).toBe(true);
-    }
+    const t = extractTimes(clue!.description).find((x) => !jonahKnownTimes.has(x))!;
+    expect(reasonsOf(say(`At ${t}.`), jonah)).toContain(`time_not_allowed:${t}`);
+    expect(checkTurn(say(`At ${t}.`), ctxFor('jonah', { presentedClueIds: [clue!.id as ClueId] })).ok).toBe(true);
   });
 
   it('6. rejects confessions for every character', () => {
