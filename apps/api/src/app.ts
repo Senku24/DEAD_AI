@@ -11,8 +11,10 @@ import type { LlmProvider } from './providers/llm/types.js';
 import type { SpeechToTextProvider } from './providers/speech-to-text/types.js';
 import type { TextToSpeechProvider } from './providers/text-to-speech/types.js';
 import { eventRoutes } from './routes/events.js';
+import { evidenceRoutes } from './routes/evidence.js';
 import { healthRoutes } from './routes/health.js';
 import { sessionRoutes } from './routes/sessions.js';
+import { turnRoutes } from './routes/turns.js';
 import type { EventBus } from './services/infra/event-bus.js';
 import type { ClientIpResolver } from './services/infra/client-ip.js';
 import type { Kv } from './services/infra/kv.js';
@@ -89,6 +91,8 @@ export function createApp(deps: AppDeps): Hono<AppEnv> {
   app.route('/v1', healthRoutes);
   app.route('/v1', sessionRoutes);
   app.route('/v1', eventRoutes);
+  app.route('/v1', turnRoutes);
+  app.route('/v1', evidenceRoutes);
 
   app.onError(errorHandler);
   app.notFound(notFoundHandler);

@@ -18,8 +18,11 @@ export function createMessageRepo(db: Db) {
           where: { sessionId, role: 'USER' },
         })
       ).map((row) => row.characterId),
+    countUserTurns: (sessionId: string) =>
+      db.characterMessage.count({ where: { sessionId, role: 'USER' } }),
     countVoiceTurns: (sessionId: string) =>
       db.characterMessage.count({ where: { sessionId, role: 'USER', interactionMode: 'VOICE' } }),
+    insert: (data: Prisma.CharacterMessageUncheckedCreateInput) => db.characterMessage.create({ data }),
   };
 }
 
