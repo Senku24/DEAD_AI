@@ -1,0 +1,12 @@
+{
+  "name": "@dead-air/api",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "echo 'dev not configured yet'",
+    "build": "echo 'build not configured yet'",
+    "start": "echo 'start not configured yet'",
+    "typecheck": "tsc --noEmit"
+  }
+}

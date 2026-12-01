@@ -1,7 +1,13 @@
+node_modules/
+.next/
 .env
 .env.*
 !.env.example
 .npm-cache/
 .superpowers/
-node_modules/
+generated/
+coverage/
+playwright-report/
+test-results/
+*.tsbuildinfo
 .DS_Store
