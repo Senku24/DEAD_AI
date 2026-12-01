@@ -1,0 +1,123 @@
+generator client {
+  provider     = "prisma-client"
+  output       = "../apps/api/generated/prisma"
+  moduleFormat = "esm"
+  runtime      = "nodejs"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum SessionStatus {
+  ACTIVE
+  COMPLETED
+  EXPIRED
+  ABANDONED
+}
+
+enum GamePhase {
+  BRIEFING
+  INTERROGATION
+  EVIDENCE_REVIEW
+  ACCUSATION
+  REVEAL
+  COMPLETED
+  EXPIRED
+}
+
+enum InteractionMode {
+  TEXT
+  VOICE
+}
+
+enum MessageRole {
+  USER
+  CHARACTER
+  SYSTEM
+}
+
+model GameSession {
+  id                 String        @id @default(uuid()) @db.Uuid
+  publicTokenHash    String        @unique
+  scenarioId         String
+  scenarioVersion    String
+  status             SessionStatus @default(ACTIVE)
+  phase              GamePhase     @default(BRIEFING)
+  mode               InteractionMode @default(TEXT)
+  startedAt          DateTime?
+  deadlineAt         DateTime?
+  phaseStartedAt     DateTime?
+  phaseEndsAt        DateTime?
+  accusedSuspectId   String?
+  isCorrect          Boolean?
+  accusedAt          DateTime?
+  completedAt        DateTime?
+  ipHash             String?
+  discoveredClues    SessionClue[]
+  memories           CharacterMemory[]
+  messages           CharacterMessage[]
+  events             GameEvent[]
+  createdAt          DateTime      @default(now())
+  updatedAt          DateTime      @updatedAt
+
+  @@index([status, deadlineAt])
+  @@index([createdAt])
+  @@index([ipHash, createdAt])
+}
+
+model CharacterMemory {
+  id                 String   @id @default(uuid()) @db.Uuid
+  sessionId          String   @db.Uuid
+  characterId        String
+  turnCount          Int      @default(0)
+  emotionalState     Float    @default(0)
+  currentStance      String   @default("")
+  recentSummary      String   @default("")
+  playerClaims       Json     @default("[]")
+  presentedClueIds   Json     @default("[]")
+  revealedSecretIds  Json     @default("[]")
+  updatedAt          DateTime @updatedAt
+  session            GameSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@unique([sessionId, characterId])
+  @@index([sessionId])
+}
+
+model CharacterMessage {
+  id                 String   @id @default(uuid()) @db.Uuid
+  sessionId          String   @db.Uuid
+  characterId        String
+  role               MessageRole
+  content            String   @db.Text
+  interactionMode    InteractionMode @default(TEXT)
+  metadata           Json     @default("{}")
+  createdAt          DateTime @default(now())
+  session            GameSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@index([sessionId, characterId, createdAt])
+}
+
+model SessionClue {
+  id                 String   @id @default(uuid()) @db.Uuid
+  sessionId          String   @db.Uuid
+  clueId             String
+  discoveredAt       DateTime @default(now())
+  sourceCharacterId  String?
+  discoveryMethod    String
+  session            GameSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@unique([sessionId, clueId])
+  @@index([sessionId, discoveredAt])
+}
+
+model GameEvent {
+  id                 String   @id @default(uuid()) @db.Uuid
+  sessionId          String   @db.Uuid
+  type               String
+  payload            Json     @default("{}")
+  createdAt          DateTime @default(now())
+  session            GameSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@index([sessionId, createdAt])
+}

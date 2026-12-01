@@ -2,6 +2,10 @@ import { z } from 'zod';
 import { GAME_PHASES, SCENARIO_ID } from '../constants/ids';
 import { CharacterIdSchema, ClueIdSchema } from '../schemas/scenario';
 
+export const SESSION_STATUSES = ['ACTIVE', 'COMPLETED', 'EXPIRED', 'ABANDONED'] as const;
+export const SessionStatusSchema = z.enum(SESSION_STATUSES);
+export type SessionStatus = z.infer<typeof SessionStatusSchema>;
+
 export const SessionModeSchema = z.enum(['TEXT', 'VOICE']);
 export type SessionMode = z.infer<typeof SessionModeSchema>;
 export const GamePhaseSchema = z.enum(GAME_PHASES);
@@ -63,7 +67,7 @@ export type PublicTimelineEntry = z.infer<typeof PublicTimelineEntrySchema>;
 
 export const SessionStateSchema = z.object({
   sessionId: z.string(),
-  status: z.string(),
+  status: SessionStatusSchema,
   phase: GamePhaseSchema,
   mode: SessionModeSchema,
   serverNow: isoDate,
