@@ -1,22 +1,17 @@
 import type { CSSProperties } from 'react';
+import { IMAGE_ASSETS } from '@/lib/asset-manifest';
 
-const NOISE_SVG =
-  "<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'>" +
-  "<filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/>" +
-  "<feColorMatrix type='saturate' values='0'/></filter>" +
-  "<rect width='100%' height='100%' filter='url(%23n)'/></svg>";
-
-/** Inline noise tile; used until the generated /assets/textures/film-grain.webp is supplied via `src`. */
-export const DEFAULT_GRAIN_SRC = `data:image/svg+xml;utf8,${NOISE_SVG}`;
+/** Seamless 220px monochrome grain tile (procedural; see scripts/assets/gen-images.ts). */
+export const FILM_GRAIN_SRC = IMAGE_ASSETS.textures.filmGrain;
 
 export interface FilmGrainProps {
-  /** Optional texture URL (e.g. /assets/textures/film-grain.webp). Defaults to the inline SVG noise. */
+  /** Optional texture URL. Defaults to the generated film-grain tile. */
   src?: string;
   /** 0.03–0.05 per PRD §2.5. */
   opacity?: number;
 }
 
-export function FilmGrain({ src = DEFAULT_GRAIN_SRC, opacity = 0.04 }: FilmGrainProps) {
+export function FilmGrain({ src = FILM_GRAIN_SRC, opacity = 0.04 }: FilmGrainProps) {
   const style: CSSProperties = {
     backgroundImage: `url("${src}")`,
     backgroundSize: '220px 220px',

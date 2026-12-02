@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from 'next';
 import localFont from 'next/font/local';
 import type { ReactNode } from 'react';
 import { AppShell } from '@/components/cinematic/AppShell';
+import { IMAGE_ASSETS } from '@/lib/asset-manifest';
 import './globals.css';
 
 const display = localFont({
@@ -35,8 +36,18 @@ const mono = localFont({
 });
 
 export const metadata: Metadata = {
+  // Server-only (not NEXT_PUBLIC): resolves the relative Open Graph image URL.
+  metadataBase: new URL(process.env.SITE_URL ?? 'http://localhost:3000'),
   title: 'DEAD AIR',
   description: 'A voice-driven murder mystery. Five suspects. Seven minutes. One recording.',
+  icons: { icon: [{ url: IMAGE_ASSETS.brand.favicon, type: 'image/svg+xml' }] },
+  openGraph: {
+    title: 'DEAD AIR',
+    description: 'A voice-driven murder mystery. Five suspects. Seven minutes. One recording.',
+    type: 'website',
+    images: [{ url: IMAGE_ASSETS.brand.og, width: 1200, height: 630, alt: 'DEAD AIR' }],
+  },
+  twitter: { card: 'summary_large_image', images: [IMAGE_ASSETS.brand.og] },
 };
 
 export const viewport: Viewport = {

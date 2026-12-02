@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" role="img" aria-label="DEAD AIR">
+  <title>DEAD AIR</title>
+  <defs>
+    <mask id="gap" maskUnits="userSpaceOnUse" x="0" y="0" width="128" height="128">
+      <rect width="128" height="128" fill="#fff"/>
+      <rect x="60" y="0" width="8" height="128" fill="#000"/>
+    </mask>
+  </defs>
+  <g mask="url(#gap)" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="64" cy="64" r="53" stroke="#F0EADF" stroke-width="7"/>
+    <circle cx="64" cy="64" r="34" stroke="#35434D" stroke-width="3"/>
+    <path d="M13 64H21L25 52L30 78L35 44L40 84L45 56L49 70L53 62L58 64H64" stroke="#A88A55" stroke-width="4"/>
+  </g>
+</svg>
