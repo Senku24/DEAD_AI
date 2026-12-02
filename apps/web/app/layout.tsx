@@ -40,7 +40,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: '#0e1116',
+  themeColor: '#0e1116', // must match --ink-900 in globals.css (meta tags cannot use CSS vars)
   colorScheme: 'dark',
 };
 

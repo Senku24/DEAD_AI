@@ -23,6 +23,19 @@ describe('settings store', () => {
     expect(stored.state).not.toHaveProperty('set');
   });
 
+  it('ignores malformed persisted values on rehydrate', async () => {
+    window.localStorage.setItem(
+      'dead-air:settings',
+      JSON.stringify({ state: { master: 9, textSize: 'huge', narration: 'listen', voice: 'x' }, version: 1 }),
+    );
+    await useSettings.persist.rehydrate();
+    const s = useSettings.getState();
+    expect(s.master).toBe(1);
+    expect(s.textSize).toBe(DEFAULT_SETTINGS.textSize);
+    expect(s.voice).toBe(DEFAULT_SETTINGS.voice);
+    expect(s.narration).toBe('listen');
+  });
+
   it('reset restores defaults', () => {
     useSettings.getState().set({ effects: 0.1 });
     useSettings.getState().reset();

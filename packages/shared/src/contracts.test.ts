@@ -3,6 +3,8 @@ import {
   CHARACTER_IDS,
   CLUE_IDS,
   CharacterTurnSchema,
+  CurrentSessionResponseSchema,
+  PresentClueResponseSchema,
   CreateSessionRequestSchema,
   ERROR_CODES,
   OPENING_NARRATION,
@@ -84,5 +86,24 @@ describe('shared contracts', () => {
     };
     check(characterTurnJsonSchema);
     expect(Object.keys(characterTurnJsonSchema.properties)).toEqual(Object.keys(validTurn));
+  });
+});
+
+describe('session/evidence response contracts', () => {
+  it('parses the current-session and present-clue responses', () => {
+    expect(
+      CurrentSessionResponseSchema.safeParse({ sessionId: 's1', phase: 'INTERROGATION' }).success,
+    ).toBe(true);
+    expect(CurrentSessionResponseSchema.safeParse({ sessionId: 's1', phase: 'nope' }).success).toBe(
+      false,
+    );
+    const ok = {
+      ok: true,
+      characterId: 'mara',
+      clueId: 'clue_917_broadcast',
+      presentedClueIds: ['clue_917_broadcast'],
+    };
+    expect(PresentClueResponseSchema.safeParse(ok).success).toBe(true);
+    expect(PresentClueResponseSchema.safeParse({ ...ok, clueId: 'clue_x' }).success).toBe(false);
   });
 });

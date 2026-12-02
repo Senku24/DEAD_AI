@@ -1,7 +1,8 @@
 import type { NextConfig } from 'next';
+import { apiUrl } from './lib/api-url';
 
 // Server-side only (never NEXT_PUBLIC): the browser talks to `/v1/*` on this origin and Next proxies it.
-const API_URL = process.env.API_URL ?? 'http://localhost:3001';
+const API_URL = apiUrl();
 
 const nextConfig: NextConfig = {
   transpilePackages: ['@dead-air/shared'],

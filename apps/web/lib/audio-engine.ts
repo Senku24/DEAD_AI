@@ -27,6 +27,20 @@ export interface StreamHandle {
 
 const AMBIENCE_FADE_S = 1.5;
 
+export type StreamStrategy = 'mediasource' | 'blob';
+
+/** Progressive MediaSource playback where MP3 SourceBuffers exist (Chrome/Edge/Safari 17+), else blob. */
+export function selectStreamStrategy(): StreamStrategy {
+  try {
+    if (typeof MediaSource !== 'undefined' && MediaSource.isTypeSupported('audio/mpeg')) {
+      return 'mediasource';
+    }
+  } catch {
+    // fall through
+  }
+  return 'blob';
+}
+
 type ContextCtor = new () => AudioContext;
 
 function contextCtor(): ContextCtor | null {
@@ -54,6 +68,7 @@ export class AudioEngine {
   private ambience: { name: AmbienceName; source: AudioBufferSourceNode; gain: GainNode } | null =
     null;
   private ambienceToken = 0;
+  private pendingAmbience: AmbienceName | null = null;
   private readonly voices = new Set<() => void>();
 
   get unlocked(): boolean {
@@ -88,6 +103,11 @@ export class AudioEngine {
       } catch {
         // stays suspended; playback calls remain no-ops until a later gesture succeeds
       }
+    }
+    const pending = this.pendingAmbience;
+    if (pending && this.ctx.state === 'running') {
+      this.pendingAmbience = null;
+      await this.startAmbience(pending);
     }
   }
 
@@ -140,7 +160,12 @@ export class AudioEngine {
 
   async startAmbience(name: AmbienceName): Promise<void> {
     const { ctx, buses } = this;
-    if (!ctx || !buses || ctx.state !== 'running') return;
+    if (!ctx || !buses || ctx.state !== 'running') {
+      // Requested before unlock()/resume() finished: remember it and start once running.
+      this.pendingAmbience = name;
+      return;
+    }
+    this.pendingAmbience = null;
     if (this.ambience?.name === name) return;
     const token = ++this.ambienceToken;
     this.fadeOutAmbience();
@@ -163,6 +188,7 @@ export class AudioEngine {
   }
 
   stopAmbience(): void {
+    this.pendingAmbience = null;
     this.ambienceToken++;
     this.fadeOutAmbience();
   }
@@ -184,55 +210,94 @@ export class AudioEngine {
   }
 
   /**
-   * Plays voice audio from a URL or an already-issued `Response` on the voice bus. The body is
-   * fully downloaded then decoded (browsers cannot decode partial MP3 via decodeAudioData).
+   * Plays voice audio (URL or an already-issued `Response`) on the voice bus through an
+   * HTMLAudioElement so MP3 starts before the download finishes: MediaSource when it supports
+   * 'audio/mpeg', otherwise the full body as a blob URL. Failures are silent (captions remain).
    */
   playStream(input: string | Response): StreamHandle {
     let stopped = false;
-    let source: AudioBufferSourceNode | null = null;
     let finish: () => void = () => undefined;
     const ended = new Promise<void>((resolve) => {
       finish = resolve;
     });
+    let cleanup: () => void = () => undefined;
     const stop = () => {
       stopped = true;
       this.voices.delete(stop);
-      try {
-        source?.stop();
-      } catch {
-        // not started
-      }
+      cleanup();
       finish();
     };
 
     const { ctx, buses } = this;
-    if (!ctx || !buses || ctx.state !== 'running') {
+    if (!ctx || !buses || ctx.state !== 'running' || typeof document === 'undefined') {
       finish();
       return { stop, ended };
     }
     this.voices.add(stop);
 
     void (async () => {
+      let objectUrl: string | null = null;
+      let node: MediaElementAudioSourceNode | null = null;
+      const el = document.createElement('audio');
+      cleanup = () => {
+        el.pause();
+        el.removeAttribute('src');
+        el.load();
+        node?.disconnect();
+        if (objectUrl) URL.revokeObjectURL(objectUrl);
+        objectUrl = null;
+      };
       try {
         const res = typeof input === 'string' ? await fetch(input, { credentials: 'include' }) : input;
-        if (!res.ok) return;
-        const buffer = await ctx.decodeAudioData(await res.arrayBuffer());
+        if (!res.ok) {
+          stop();
+          return;
+        }
         if (stopped) return;
-        source = ctx.createBufferSource();
-        source.buffer = buffer;
-        source.connect(buses.voice);
-        source.onended = () => {
-          this.voices.delete(stop);
-          finish();
-        };
-        source.start();
+        node = ctx.createMediaElementSource(el);
+        node.connect(buses.voice);
+        el.onended = () => stop();
+
+        if (selectStreamStrategy() === 'mediasource' && res.body) {
+          const mediaSource = new MediaSource();
+          objectUrl = URL.createObjectURL(mediaSource);
+          el.src = objectUrl;
+          await new Promise<void>((resolve) =>
+            mediaSource.addEventListener('sourceopen', () => resolve(), { once: true }),
+          );
+          const sb = mediaSource.addSourceBuffer('audio/mpeg');
+          const append = (chunk: Uint8Array<ArrayBuffer>) =>
+            new Promise<void>((resolve, reject) => {
+              sb.addEventListener('updateend', () => resolve(), { once: true });
+              sb.addEventListener('error', () => reject(new Error('append failed')), { once: true });
+              sb.appendBuffer(chunk);
+            });
+          const reader = res.body.getReader();
+          let playing = false;
+          for (;;) {
+            const { done, value } = await reader.read();
+            if (stopped) {
+              await reader.cancel().catch(() => undefined);
+              return;
+            }
+            if (done) break;
+            await append(value as Uint8Array<ArrayBuffer>);
+            if (!playing) {
+              playing = true;
+              await el.play();
+            }
+          }
+          if (mediaSource.readyState === 'open') mediaSource.endOfStream();
+          if (!playing) stop();
+        } else {
+          objectUrl = URL.createObjectURL(await res.blob());
+          if (stopped) return;
+          el.src = objectUrl;
+          await el.play();
+        }
       } catch {
         // voice is an enhancement; captions remain
-      } finally {
-        if (!source) {
-          this.voices.delete(stop);
-          finish();
-        }
+        stop();
       }
     })();
 
@@ -249,6 +314,7 @@ export class AudioEngine {
     this.unsubscribe = null;
     this.stopAllVoices();
     this.stopAmbience();
+    this.pendingAmbience = null;
     const ctx = this.ctx;
     this.ctx = null;
     this.buses = null;

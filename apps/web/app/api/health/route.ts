@@ -1,14 +1,14 @@
 import { NextResponse } from 'next/server';
+import { apiUrl } from '@/lib/api-url';
 
 export const dynamic = 'force-dynamic';
 
-const API_URL = process.env.API_URL ?? 'http://localhost:3001';
 const TIMEOUT_MS = 2000;
 
 /** Liveness for the web app, plus a proxied check of the API's own health endpoint. */
 export async function GET() {
   try {
-    const res = await fetch(`${API_URL}/v1/health`, {
+    const res = await fetch(`${apiUrl()}/v1/health`, {
       cache: 'no-store',
       signal: AbortSignal.timeout(TIMEOUT_MS),
     });

@@ -92,3 +92,9 @@ export const SessionStateSchema = z.object({
   }),
 });
 export type SessionState = z.infer<typeof SessionStateSchema>;
+
+export const CurrentSessionResponseSchema = z.object({
+  sessionId: z.string(),
+  phase: GamePhaseSchema,
+});
+export type CurrentSessionResponse = z.infer<typeof CurrentSessionResponseSchema>;

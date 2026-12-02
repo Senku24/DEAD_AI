@@ -4,7 +4,6 @@ import {
   ApiErrorSchema,
   CaseReportSchema,
   CharacterIdSchema,
-  ClueIdSchema,
   ConversationMessageSchema,
   CreateSessionResponseSchema,
   SCENARIO_ID,
@@ -25,8 +24,11 @@ import {
   type TranscriptionResponse,
   type TurnRequest,
   type TurnResponse,
-  GamePhaseSchema,
+  CurrentSessionResponseSchema,
+  PresentClueResponseSchema,
   TurnResponseSchema,
+  type CurrentSessionResponse,
+  type PresentClueResponse,
 } from '@dead-air/shared';
 
 const CSRF_COOKIE = 'da_csrf';
@@ -47,17 +49,10 @@ export class ApiClientError extends Error {
   }
 }
 
-const CurrentSessionSchema = z.object({ sessionId: z.string(), phase: GamePhaseSchema });
-export type CurrentSession = z.infer<typeof CurrentSessionSchema>;
+export type CurrentSession = CurrentSessionResponse;
+export type { PresentClueResponse };
 
-const PresentClueResponseSchema = z.object({
-  ok: z.literal(true),
-  characterId: CharacterIdSchema,
-  clueId: ClueIdSchema,
-  presentedClueIds: z.array(z.string()),
-});
-export type PresentClueResponse = z.infer<typeof PresentClueResponseSchema>;
-
+const MessagesSchema = z.array(ConversationMessageSchema);
 const TranscriptsSchema = z.record(CharacterIdSchema, z.array(ConversationMessageSchema));
 
 function readCsrfCookie(): string | null {
@@ -109,7 +104,7 @@ async function send(path: string, opts: RequestOptions = {}): Promise<Response> 
       signal: opts.signal,
     });
   } catch (err) {
-    if (err instanceof DOMException && err.name === 'AbortError') throw err;
+    if (err instanceof Error && err.name === 'AbortError') throw err;
     throw new ApiClientError('INTERNAL_ERROR', 'Network request failed', {
       retryable: true,
       status: 0,
@@ -174,7 +169,7 @@ export const api = {
   },
 
   currentSession(): Promise<CurrentSession> {
-    return request(CurrentSessionSchema, '/sessions/current');
+    return request(CurrentSessionResponseSchema, '/sessions/current');
   },
 
   start(sessionId: string): Promise<StartSessionResponse> {
@@ -186,7 +181,7 @@ export const api = {
   },
 
   messages(sessionId: string, characterId: CharacterId): Promise<ConversationMessage[]> {
-    return request(z.array(ConversationMessageSchema), `${character(sessionId, characterId)}/messages`);
+    return request(MessagesSchema, `${character(sessionId, characterId)}/messages`);
   },
 
   turn(

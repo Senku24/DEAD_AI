@@ -36,3 +36,11 @@ export type TurnResponse = z.infer<typeof TurnResponseSchema>;
 
 export const PresentClueRequestSchema = z.object({ clueId: ClueIdSchema });
 export type PresentClueRequest = z.infer<typeof PresentClueRequestSchema>;
+
+export const PresentClueResponseSchema = z.object({
+  ok: z.literal(true),
+  characterId: CharacterIdSchema,
+  clueId: ClueIdSchema,
+  presentedClueIds: z.array(z.string()),
+});
+export type PresentClueResponse = z.infer<typeof PresentClueResponseSchema>;

@@ -43,6 +43,22 @@ function normalize(patch: Partial<SettingsValues>): Partial<SettingsValues> {
   return next;
 }
 
+/** Keeps only well-typed persisted fields so corrupt or stale storage can't poison state. */
+function sanitize(raw: unknown): Partial<SettingsValues> {
+  if (typeof raw !== 'object' || raw === null) return {};
+  const r = raw as Record<string, unknown>;
+  const out: Partial<SettingsValues> = {};
+  for (const key of ['master', 'ambience', 'effects', 'voice'] as const) {
+    if (typeof r[key] === 'number') out[key] = r[key];
+  }
+  if (r.narration === 'read' || r.narration === 'listen') out.narration = r.narration;
+  if (typeof r.reducedMotion === 'boolean') out.reducedMotion = r.reducedMotion;
+  if (r.textSize === 'standard' || r.textSize === 'large') out.textSize = r.textSize;
+  if (typeof r.micDeviceId === 'string' || r.micDeviceId === null) out.micDeviceId = r.micDeviceId;
+  if (typeof r.voiceNoticeAccepted === 'boolean') out.voiceNoticeAccepted = r.voiceNoticeAccepted;
+  return normalize(out);
+}
+
 export const useSettings = create<SettingsState>()(
   persist(
     (set) => ({
@@ -54,6 +70,10 @@ export const useSettings = create<SettingsState>()(
       name: 'dead-air:settings',
       version: 1,
       storage: createJSONStorage(() => safeStorage),
+      merge: (persisted, current) => ({
+        ...current,
+        ...sanitize(persisted),
+      }),
       partialize: (s): SettingsValues => ({
         master: s.master,
         ambience: s.ambience,

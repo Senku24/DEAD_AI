@@ -1,6 +1,6 @@
 import { renderHook } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { audioEngine } from '@/lib/audio-engine';
+import { audioEngine, selectStreamStrategy } from '@/lib/audio-engine';
 import { useAudio } from './use-audio';
 
 class FakeParam {
@@ -63,6 +63,36 @@ describe('useAudio', () => {
     await expect(audioEngine.playSfx('sfx-case-closed')).resolves.toBeUndefined();
     const handle = result.current.playStream('/missing.mp3');
     await expect(handle.ended).resolves.toBeUndefined();
+  });
+
+  it('starts ambience requested before the context is running once unlock() completes', async () => {
+    vi.stubGlobal('AudioContext', FakeContext);
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response(new ArrayBuffer(8), { status: 200 })),
+    );
+    const { result } = renderHook(() => useAudio());
+    await result.current.unlock();
+    created[0]!.state = 'suspended'; // e.g. browser re-suspended before the request
+    created[0]!.resume.mockImplementation(async () => {
+      created[0]!.state = 'running';
+    });
+    const sources = vi.spyOn(created[0]!, 'createBufferSource');
+    result.current.startAmbience('ambience-room-tone');
+    expect(sources).not.toHaveBeenCalled();
+    await result.current.unlock();
+    await vi.waitFor(() => expect(sources).toHaveBeenCalledTimes(1));
+  });
+
+  it('selects the stream strategy from MediaSource MP3 support', () => {
+    vi.stubGlobal('MediaSource', undefined);
+    expect(selectStreamStrategy()).toBe('blob');
+    vi.stubGlobal('MediaSource', { isTypeSupported: () => false });
+    expect(selectStreamStrategy()).toBe('blob');
+    vi.stubGlobal('MediaSource', {
+      isTypeSupported: (t: string) => t === 'audio/mpeg',
+    });
+    expect(selectStreamStrategy()).toBe('mediasource');
   });
 
   it('is a no-op when Web Audio is unavailable', async () => {
