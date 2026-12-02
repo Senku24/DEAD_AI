@@ -1,39 +1,47 @@
 'use client';
 
-import type { GamePhase } from '@dead-air/shared';
+import type { AccusationResponse } from '@dead-air/shared';
+import { useRouter } from 'next/navigation';
+import { useEffect, useState } from 'react';
+import { RevealScene } from '@/components/cinematic/RevealScene';
 import type { SessionEvents } from '@/hooks/use-session-events';
 import { useGame } from '@/lib/game-store';
+import { AccusationScene } from './AccusationScene';
 import { GameShell } from './GameShell';
-import { PhaseInterstitial, type InterstitialKind } from './PhaseInterstitial';
-
-const ACTIVE: GamePhase[] = ['INTERROGATION', 'EVIDENCE_REVIEW'];
-
-const INTERSTITIAL: Partial<Record<GamePhase, InterstitialKind>> = {
-  ACCUSATION: 'accusation',
-  REVEAL: 'closed',
-  COMPLETED: 'closed',
-  EXPIRED: 'expired',
-};
 
 /**
- * Picks the screen from the server phase: the investigation shell while questioning is open,
- * otherwise the scene that leads on to the result route. Opening the accusation early shows the
- * accusation scene with a way back to the questioning.
+ * Picks the screen from the server phase: the investigation shell while questioning is open, the
+ * accusation scene (also reachable early from the top bar), then the reveal. A completed case
+ * belongs on the result route.
  */
 export function PhaseRouter({ sessionId, events }: { sessionId: string; events: SessionEvents }) {
+  const router = useRouter();
   const phase = useGame((s) => s.state?.phase);
+  const characters = useGame((s) => s.state?.characters);
   const accusationOpen = useGame((s) => s.accusationOpen);
   const closeAccusation = useGame((s) => s.closeAccusation);
-  if (!phase) return null;
+  const [revealed, setRevealed] = useState<AccusationResponse | null>(null);
 
-  if (ACTIVE.includes(phase)) {
-    return accusationOpen ? (
-      <PhaseInterstitial kind="accusation" sessionId={sessionId} onReturn={closeAccusation} />
-    ) : (
-      <GameShell events={events} />
+  useEffect(() => {
+    if (phase === 'COMPLETED' && !revealed) router.replace(`/case/001/result/${encodeURIComponent(sessionId)}`);
+  }, [phase, revealed, router, sessionId]);
+
+  if (!phase || !characters) return null;
+
+  if (revealed) return <RevealScene sessionId={sessionId} initial={revealed} />;
+  if (phase === 'EXPIRED') return <RevealScene sessionId={sessionId} expired />;
+  if (phase === 'REVEAL') return <RevealScene sessionId={sessionId} />;
+  if (phase === 'COMPLETED') return null;
+
+  if (phase === 'ACCUSATION' || accusationOpen) {
+    return (
+      <AccusationScene
+        sessionId={sessionId}
+        characters={characters}
+        onRevealed={setRevealed}
+        onReturn={phase === 'ACCUSATION' ? undefined : closeAccusation}
+      />
     );
   }
-
-  const kind = INTERSTITIAL[phase];
-  return kind ? <PhaseInterstitial kind={kind} sessionId={sessionId} /> : null;
+  return <GameShell events={events} />;
 }

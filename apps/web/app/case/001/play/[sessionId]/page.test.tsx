@@ -11,6 +11,7 @@ const mocks = vi.hoisted(() => ({
   state: vi.fn(),
   messages: vi.fn(),
   turn: vi.fn(),
+  reveal: vi.fn(),
   playSfx: vi.fn(),
 }));
 
@@ -28,6 +29,7 @@ vi.mock('@/lib/api-client', async (importOriginal) => {
       state: mocks.state,
       messages: mocks.messages,
       turn: mocks.turn,
+      reveal: mocks.reveal,
     },
   };
 });
@@ -168,13 +170,37 @@ describe('PlayPage', () => {
     expect(screen.queryByText(COPY.characterComposing)).not.toBeInTheDocument();
   });
 
-  it('routes an expired session to the in-world expiry scene', async () => {
+  it('shows the expiry line first for an expired session, then the reveal', async () => {
     mocks.state.mockResolvedValue(sessionState({ phase: 'EXPIRED', status: 'EXPIRED' }));
+    mocks.reveal.mockResolvedValue({
+      correct: false,
+      selectedSuspectId: null,
+      phase: 'EXPIRED',
+      result: 'CASE_UNSOLVED',
+      reveal: { sections: ['It was Mara.'] },
+      report: {
+        outcome: 'CASE_UNSOLVED',
+        selectedSuspectId: null,
+        murdererId: 'mara',
+        cluesFound: 0,
+        cluesTotal: 8,
+        supportingFound: 0,
+        supportingTotal: 4,
+        suspectsQuestioned: 0,
+        durationSeconds: 377,
+        recap: [],
+        timeline: [],
+      },
+    });
     render(<PlayPage />);
     expect(await screen.findByText(COPY.expired)).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /open the case report/i })).toHaveAttribute(
-      'href',
-      '/case/001/result/sess-1',
-    );
+    fireEvent.click(screen.getByRole('button', { name: /skip/i }));
+    expect(await screen.findByText('It was Mara.')).toBeInTheDocument();
+  });
+
+  it('sends a completed case to the result page', async () => {
+    mocks.state.mockResolvedValue(sessionState({ phase: 'COMPLETED', status: 'COMPLETED' }));
+    render(<PlayPage />);
+    await waitFor(() => expect(mocks.replace).toHaveBeenCalledWith('/case/001/result/sess-1'));
   });
 });
