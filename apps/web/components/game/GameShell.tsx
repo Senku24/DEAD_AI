@@ -2,15 +2,16 @@
 
 import { COPY } from '@dead-air/shared';
 import { useState } from 'react';
+import { CaseFilePanel } from '@/components/evidence/CaseFilePanel';
+import { EvidenceLiveRegion } from '@/components/evidence/EvidenceBoard';
 import { CharacterStage } from '@/components/interrogation/CharacterStage';
 import { Dialog } from '@/components/overlays/Dialog';
+import { ToastStack } from '@/components/overlays/ToastStack';
 import { SuspectRail } from '@/components/suspects/SuspectRail';
 import type { SessionEvents } from '@/hooks/use-session-events';
 import { useGame } from '@/lib/game-store';
-import { CaseFileSlot } from './CaseFileSlot';
 import { ConnectionStatus } from './ConnectionStatus';
 import { GameTopBar } from './GameTopBar';
-import { ToastStack } from './ToastStack';
 
 /**
  * Investigation layout (PRD §7.4, D9): three columns from 1100px; suspects + stage with the case
@@ -51,7 +52,7 @@ export function GameShell({ events }: { events: SessionEvents }) {
             Evidence review
           </p>
           <p className="text-sm leading-snug text-bone-200">
-            {state.nudge ?? 'Weigh what you have. There may be time to revisit one suspect.'}
+            Weigh what you have. There may be time to revisit one suspect.
           </p>
         </div>
       ) : null}
@@ -64,7 +65,7 @@ export function GameShell({ events }: { events: SessionEvents }) {
           <CharacterStage suspectsSlot={rail('carousel')} />
         </div>
         <aside aria-label="Case file" className="hidden overflow-y-auto border-l border-line bg-ink-900/60 desk:block">
-          <CaseFileSlot />
+          <CaseFilePanel />
         </aside>
       </div>
 
@@ -76,9 +77,10 @@ export function GameShell({ events }: { events: SessionEvents }) {
         title={COPY.evidencePanel}
       >
         <div className="-mx-6 -my-5">
-          <CaseFileSlot showHeading={false} />
+          <CaseFilePanel showHeading={false} onPresented={() => setCaseFileOpen(false)} />
         </div>
       </Dialog>
+      <EvidenceLiveRegion />
       <ToastStack />
     </div>
   );

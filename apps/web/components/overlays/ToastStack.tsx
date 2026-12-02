@@ -17,6 +17,7 @@ function ToastItem({ toast, reducedMotion }: { toast: Toast; reducedMotion: bool
   return (
     <motion.li
       layout={!reducedMotion}
+      aria-live={toast.kind === 'clue' ? 'off' : undefined}
       initial={reducedMotion ? false : { opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0 }}

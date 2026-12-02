@@ -89,6 +89,7 @@ export function MessageComposer({
           onChange={(event) => onChange(event.target.value)}
           onKeyDown={onKeyDown}
           disabled={disabled}
+          data-composer-input=""
           rows={1}
           maxLength={MAX_INPUT_CHARS}
           placeholder={COPY.composerPlaceholder}

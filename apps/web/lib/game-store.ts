@@ -25,6 +25,8 @@ export interface Toast {
   message: string;
 }
 
+export type ClueLink = readonly [ClueId, ClueId];
+
 export type Emotion = TurnResponse['emotion'];
 export type ClockEvent = Extract<SessionEvent, { type: 'session.clock' }>;
 export type HistoryStatus = 'idle' | 'loading' | 'ready' | 'error';
@@ -60,6 +62,10 @@ export interface GameValues {
   pendingTurn: CharacterId | null;
   attachedClues: ClueId[];
   pinned: ClueId[];
+  /** Pairs of pinned clues the player explicitly linked on the board (local only). */
+  linked: ClueLink[];
+  /** True once the player dismissed the evidence-review nudge. */
+  nudgeDismissed: boolean;
   notes: string[];
   toasts: Toast[];
   /** True while the accusation scene is open over the interrogation. */
@@ -87,6 +93,9 @@ export interface GameActions {
   detachClue: (clueId: ClueId) => void;
   clearAttachedClues: () => void;
   togglePin: (clueId: ClueId) => void;
+  /** Links or unlinks two pinned clues; ignored unless both are pinned. */
+  toggleLink: (a: ClueId, b: ClueId) => void;
+  dismissNudge: () => void;
   addNote: (text: string) => void;
   updateNote: (index: number, text: string) => void;
   removeNote: (index: number) => void;
@@ -120,6 +129,8 @@ const initial = (): GameValues => ({
   pendingTurn: null,
   attachedClues: [],
   pinned: [],
+  linked: [],
+  nudgeDismissed: false,
   notes: [],
   toasts: [],
   accusationOpen: false,
@@ -323,9 +334,25 @@ export const useGame = create<GameValues & GameActions>()((set, get) => ({
 
   togglePin: (clueId) =>
     set((s) => {
-      if (s.pinned.includes(clueId)) return { pinned: s.pinned.filter((c) => c !== clueId) };
+      if (s.pinned.includes(clueId)) {
+        return {
+          pinned: s.pinned.filter((c) => c !== clueId),
+          linked: s.linked.filter(([a, b]) => a !== clueId && b !== clueId),
+        };
+      }
       return s.pinned.length >= MAX_PINNED ? s : { pinned: [...s.pinned, clueId] };
     }),
+
+  toggleLink: (a, b) =>
+    set((s) => {
+      if (a === b || !s.pinned.includes(a) || !s.pinned.includes(b)) return s;
+      const same = ([x, y]: ClueLink) => (x === a && y === b) || (x === b && y === a);
+      return s.linked.some(same)
+        ? { linked: s.linked.filter((l) => !same(l)) }
+        : { linked: [...s.linked, [a, b] as const] };
+    }),
+
+  dismissNudge: () => set({ nudgeDismissed: true }),
 
   addNote: (text) =>
     set((s) => {
