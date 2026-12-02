@@ -20,6 +20,12 @@ const TTS_RATE_LIMIT = 30;
 const TTS_RATE_WINDOW_SECONDS = 60;
 const AUDIO_HEADERS = { 'content-type': 'audio/mpeg', 'cache-control': 'no-store' };
 
+/** `audio/webm;codecs=opus` → `audio/webm`; containers sniffed as `video/*` map to `audio/*`. */
+function normalizeAudioMime(raw: string): string {
+  const base = raw.split(';')[0]?.trim().toLowerCase() ?? '';
+  return base.startsWith('video/') ? `audio/${base.slice('video/'.length)}` : base;
+}
+
 const SpeechBody = SpeechRequestSchema.strict();
 const NarrationBody = NarrationRequestSchema.strict();
 
@@ -63,7 +69,12 @@ export const voiceRoutes = new Hono<AppEnv>()
       throw new ApiError('INVALID_REQUEST', 'Audio file exceeds 2MB limit', { status: 413 });
     }
 
-    const baseMime = audio.type.split(';')[0]?.trim().toLowerCase() ?? '';
+    // Bun's multipart parser ignores a part's Content-Type and sniffs it from the filename
+    // (`.webm` → `video/webm`, no extension → ''), so the client also sends the mime as a field.
+    const baseMime =
+      [typeof body.mime === 'string' ? body.mime : '', audio.type]
+        .map(normalizeAudioMime)
+        .find((mime) => ALLOWED_AUDIO_MIMES.has(mime)) ?? '';
     if (!ALLOWED_AUDIO_MIMES.has(baseMime)) {
       throw new ApiError('INVALID_REQUEST', 'Unsupported audio format');
     }

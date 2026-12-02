@@ -10,6 +10,8 @@ export const ConversationMessageSchema = z.object({
   content: z.string(),
   createdAt: z.iso.datetime(),
   mode: SessionModeSchema,
+  /** USER only: evidence presented with this question. */
+  presentedClueIds: z.array(ClueIdSchema).optional(),
 });
 export type ConversationMessage = z.infer<typeof ConversationMessageSchema>;
 

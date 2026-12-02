@@ -181,7 +181,7 @@ export class TurnService {
         { sessionId: session.id, characterId: character.id, reason: outcome.reason, detail: outcome.detail },
         'character turn fallback',
       );
-      await this.persistFallback(session.id, character.id, req.text, mode, entryNow, outcome);
+      await this.persistFallback(session.id, character.id, req.text, mode, entryNow, outcome, requestedPresented as ClueId[]);
       const dialogue = pickFallback(character, memory);
       return {
         turnId: randomUUID(),
@@ -206,6 +206,7 @@ export class TurnService {
       turn: outcome.turn,
       memory,
       newlyPresented,
+      presentedWithQuestion: requestedPresented as ClueId[],
       newClueIds,
       presentedCount: presentedToCharacter.length,
     });
@@ -301,6 +302,7 @@ export class TurnService {
     mode: SessionMode,
     entryNow: Date,
     outcome: Extract<GenerationOutcome, { kind: 'fallback' }>,
+    presentedWithQuestion: ClueId[],
   ): Promise<void> {
     await this.deps.prisma.$transaction(async (tx) => {
       await createMessageRepo(tx).insert({
@@ -309,7 +311,7 @@ export class TurnService {
         role: 'USER',
         content: userText,
         interactionMode: mode,
-        metadata: {},
+        metadata: presentedWithQuestion.length > 0 ? { presentedClueIds: presentedWithQuestion } : {},
         createdAt: entryNow,
       });
       await createEventRepo(tx).append(sessionId, 'turn.fallback', {
@@ -329,6 +331,8 @@ export class TurnService {
     turn: CharacterTurn;
     memory: CharacterMemoryRow;
     newlyPresented: ClueId[];
+    /** Evidence the player attached to this question (shown with it in the transcript). */
+    presentedWithQuestion: ClueId[];
     newClueIds: ClueId[];
     presentedCount: number;
   }) {
@@ -340,7 +344,8 @@ export class TurnService {
         role: 'USER',
         content: input.userText,
         interactionMode: input.mode,
-        metadata: {},
+        metadata:
+          input.presentedWithQuestion.length > 0 ? { presentedClueIds: input.presentedWithQuestion } : {},
         createdAt: input.entryNow,
       });
       const charMsg = await msgs.insert({

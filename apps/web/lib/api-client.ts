@@ -220,7 +220,10 @@ export const api = {
     durationMs: number,
   ): Promise<TranscriptionResponse> {
     const form = new FormData();
-    form.append('audio', blob.type === mime ? blob : new Blob([blob], { type: mime }), 'utterance');
+    const ext = mime.split('/')[1] ?? 'webm';
+    form.append('audio', blob.type === mime ? blob : new Blob([blob], { type: mime }), `utterance.${ext}`);
+    // The API runtime drops a part's Content-Type, so the mime travels as its own field too.
+    form.append('mime', mime);
     form.append('durationMs', String(Math.round(durationMs)));
     return request(TranscriptionResponseSchema, `${session(sessionId)}/voice/transcription`, {
       method: 'POST',

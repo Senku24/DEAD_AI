@@ -215,6 +215,30 @@ describe('POST /v1/sessions/:id/voice/transcription', () => {
     expect(lines.join('')).not.toContain('Where were you');
   });
 
+  it('accepts the declared mime field when the multipart part type is lost (Bun drops it)', async () => {
+    const player = await createAndStart();
+    const form = new FormData();
+    form.set('audio', new File([new Uint8Array([1, 2, 3, 4])], 'utterance', { type: '' }));
+    form.set('mime', 'audio/webm');
+    form.set('durationMs', '2500');
+    const res = await app.request(`/v1/sessions/${player.sessionId}/voice/transcription`, {
+      method: 'POST',
+      headers: { origin: ORIGIN, cookie: player.cookie, 'x-csrf-token': player.csrf },
+      body: form,
+    });
+    expect(res.status).toBe(200);
+  });
+
+  it('treats an extension-sniffed video/webm part as audio/webm', async () => {
+    const player = await createAndStart();
+    const res = await app.request(`/v1/sessions/${player.sessionId}/voice/transcription`, {
+      method: 'POST',
+      headers: { origin: ORIGIN, cookie: player.cookie, 'x-csrf-token': player.csrf },
+      body: audioForm(new Uint8Array([1, 2, 3, 4]), 'video/webm'),
+    });
+    expect(res.status).toBe(200);
+  });
+
   it('returns TRANSCRIPTION_FAILED on empty transcript and 400 on out-of-bounds duration or bad mime', async () => {
     app = buildApp({ transcribe: async () => ({ text: '   ' }) });
     const player = await createAndStart();

@@ -110,6 +110,14 @@ describe('RevealScene', () => {
     expect(mocks.playSfx).toHaveBeenCalledWith('sfx-case-unsolved');
   });
 
+  it('shows the reveal when the accusation response arrives after the REVEAL phase mounted the scene', async () => {
+    mocks.reveal.mockReturnValue(new Promise(() => undefined));
+    const { rerender } = render(<RevealScene sessionId="s1" />);
+    expect(screen.getByText('Opening the sealed file…')).toBeInTheDocument();
+    rerender(<RevealScene sessionId="s1" initial={response(true)} />);
+    expect(await screen.findByRole('heading', { name: /CASE CLOSED/ })).toBeInTheDocument();
+  });
+
   it('names CASE CLOSED for a correct accusation', async () => {
     render(<RevealScene sessionId="s1" initial={response(true)} />);
     expect(await screen.findByRole('heading', { name: /CASE CLOSED/ })).toBeInTheDocument();
