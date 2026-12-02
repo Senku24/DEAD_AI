@@ -13,7 +13,7 @@ import type { AppDeps } from '../../app.js';
 import { ApiError } from '../../middleware/errors.js';
 import { createClueRepo } from '../../repositories/clue-repo.js';
 import { createEventRepo } from '../../repositories/event-repo.js';
-import { createMessageRepo } from '../../repositories/message-repo.js';
+import { createMessageRepo, toConversationMessage } from '../../repositories/message-repo.js';
 import { createSessionRepo } from '../../repositories/session-repo.js';
 import { getScenario } from '../../scenarios/registry.js';
 import { computePhase } from './clock.js';
@@ -129,13 +129,7 @@ export class AccusationService {
     for (const row of rows) {
       const cid = asCharacterId(row.characterId);
       if (!cid) continue;
-      grouped[cid].push({
-        id: row.id,
-        role: row.role === 'USER' ? 'USER' : 'CHARACTER',
-        content: row.content,
-        createdAt: row.createdAt.toISOString(),
-        mode: row.interactionMode,
-      });
+      grouped[cid].push(toConversationMessage(row));
     }
     return grouped;
   }

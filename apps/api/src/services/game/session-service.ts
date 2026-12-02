@@ -16,7 +16,7 @@ import type { GameSession } from '../../../generated/prisma/client.js';
 import type { AppDeps } from '../../app.js';
 import { ApiError } from '../../middleware/errors.js';
 import { createClueRepo } from '../../repositories/clue-repo.js';
-import { createMessageRepo } from '../../repositories/message-repo.js';
+import { createMessageRepo, toConversationMessage } from '../../repositories/message-repo.js';
 import { createSessionRepo } from '../../repositories/session-repo.js';
 import {
   publicTimeline,
@@ -244,13 +244,7 @@ export class SessionService {
       session.id,
       character.id,
     );
-    return rows.map((row) => ({
-      id: row.id,
-      role: row.role === 'USER' ? 'USER' : 'CHARACTER',
-      content: row.content,
-      createdAt: row.createdAt.toISOString(),
-      mode: row.interactionMode,
-    }));
+    return rows.map(toConversationMessage);
   }
 
   async delete(session: GameSession): Promise<void> {

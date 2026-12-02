@@ -218,6 +218,26 @@ describe('turns and evidence routes (integration)', () => {
     expect(body.newClues.map((c) => c.id)).toContain('clue_access_log');
   });
 
+  it('returns presented evidence with the question in the transcript', async () => {
+    const player = await startSession();
+    fakeLlm.enqueue(validTurn('He died between 9:04 and 9:09.'));
+    await sendTurn(player, 'soren', { text: 'when did he die', mode: 'TEXT' });
+    fakeLlm.enqueue(validTurn('Fine. Let me check the keycard log.'));
+    await sendTurn(player, 'jonah', {
+      text: 'explain this',
+      mode: 'TEXT',
+      presentedClueIds: ['clue_medical_window'],
+    });
+    const res = await app.request(`/v1/sessions/${player.sessionId}/characters/jonah/messages`, {
+      headers: { origin: ORIGIN, cookie: player.cookie },
+    });
+    expect(res.status).toBe(200);
+    const messages = (await res.json()) as { role: string; content: string; presentedClueIds?: string[] }[];
+    const question = messages.find((m) => m.role === 'USER' && m.content === 'explain this');
+    expect(question?.presentedClueIds).toEqual(['clue_medical_window']);
+    expect(messages.find((m) => m.role === 'CHARACTER')?.presentedClueIds).toBeUndefined();
+  });
+
   it('handles provider failure with fallback:true, turn.fallback event, USER kept and no CHARACTER stored', async () => {
     const player = await startSession();
     fakeLlm.enqueueError(new ProviderError('unavailable', true, 'down'));

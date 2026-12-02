@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { LeaveCaseDialog } from '@/components/overlays/LeaveCaseDialog';
 import { SettingsDialog } from '@/components/overlays/SettingsDialog';
+import { MusicToggle } from '@/components/ui/MusicToggle';
 import { cn } from '@/lib/cn';
 import { DemoBadge } from './DemoBadge';
 import { GameTimer } from './GameTimer';
@@ -70,6 +71,7 @@ export function GameTopBar({
             Case file
             <span className="tabular-nums text-brass-300">({evidenceCount})</span>
           </button>
+          <MusicToggle />
           <button
             type="button"
             onClick={() => setSettingsOpen(true)}

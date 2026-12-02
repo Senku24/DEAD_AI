@@ -45,6 +45,8 @@ export interface TranscriptMessage {
   quote?: string;
   /** CHARACTER only: received during this visit and not yet progressively revealed. */
   fresh?: boolean;
+  /** USER only: evidence presented with this question. */
+  presentedClueIds?: ClueId[];
 }
 
 export interface SubmitTurnOptions {
@@ -274,6 +276,7 @@ export const useGame = create<GameValues & GameActions>()((set, get) => ({
       content: text,
       createdAt: new Date().toISOString(),
       mode,
+      ...(presentedClueIds.length > 0 ? { presentedClueIds } : {}),
     };
     set((cur) => ({
       pendingTurn: characterId,

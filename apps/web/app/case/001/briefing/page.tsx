@@ -7,7 +7,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { BriefingTimeline } from '@/components/cinematic/BriefingTimeline';
 import { CinematicTextReveal } from '@/components/cinematic/CinematicTextReveal';
 import { NarrationToggle, type NarrationMode } from '@/components/voice/NarrationToggle';
-import { Button, Eyebrow, Panel } from '@/components/ui';
+import { Button, Eyebrow, MusicToggle, Panel } from '@/components/ui';
 import { useAudio } from '@/hooks/use-audio';
 import { useReducedMotion } from '@/hooks/use-reduced-motion';
 import { api, ApiClientError } from '@/lib/api-client';
@@ -190,9 +190,12 @@ export default function BriefingPage() {
           <Eyebrow className="text-bone-200">
             DEAD AIR <span className="text-storm-500">/</span> BRIEFING
           </Eyebrow>
-          {load.kind === 'ready' ? (
-            <NarrationToggle mode={mode} onChange={changeMode} disabled={starting} />
-          ) : null}
+          <div className="flex items-center gap-2">
+            {load.kind === 'ready' ? (
+              <NarrationToggle mode={mode} onChange={changeMode} disabled={starting} />
+            ) : null}
+            <MusicToggle />
+          </div>
         </header>
 
         {load.kind === 'error' ? (

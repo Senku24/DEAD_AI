@@ -8,6 +8,8 @@ export interface SettingsValues {
   ambience: number;
   effects: number;
   voice: number;
+  /** Background music / ambience muted from the top-corner toggle (keeps the ambience level). */
+  musicMuted: boolean;
   narration: 'read' | 'listen';
   reducedMotion: boolean;
   textSize: 'standard' | 'large';
@@ -25,6 +27,7 @@ export const DEFAULT_SETTINGS: SettingsValues = {
   ambience: 0.4,
   effects: 0.7,
   voice: 0.9,
+  musicMuted: false,
   narration: 'read',
   reducedMotion: false,
   textSize: 'standard',
@@ -51,6 +54,7 @@ function sanitize(raw: unknown): Partial<SettingsValues> {
   for (const key of ['master', 'ambience', 'effects', 'voice'] as const) {
     if (typeof r[key] === 'number') out[key] = r[key];
   }
+  if (typeof r.musicMuted === 'boolean') out.musicMuted = r.musicMuted;
   if (r.narration === 'read' || r.narration === 'listen') out.narration = r.narration;
   if (typeof r.reducedMotion === 'boolean') out.reducedMotion = r.reducedMotion;
   if (r.textSize === 'standard' || r.textSize === 'large') out.textSize = r.textSize;
@@ -79,6 +83,7 @@ export const useSettings = create<SettingsState>()(
         ambience: s.ambience,
         effects: s.effects,
         voice: s.voice,
+        musicMuted: s.musicMuted,
         narration: s.narration,
         reducedMotion: s.reducedMotion,
         textSize: s.textSize,

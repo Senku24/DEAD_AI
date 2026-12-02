@@ -38,7 +38,10 @@ export function RevealScene({ sessionId, initial, expired = false }: RevealScene
   const narration = useSettings((s) => s.narration);
   const narratorAvailable = useGame((s) => s.state?.voice.narratorAvailable ?? false);
 
-  const [fetched, setFetched] = useState<Fetch>(initial ? { kind: 'ready', response: initial } : { kind: 'loading' });
+  const [fetchedState, setFetched] = useState<Fetch>({ kind: 'loading' });
+  // `initial` can arrive after mount (the REVEAL phase event may beat the accuse response), so it
+  // always wins over the fetch state rather than only seeding it.
+  const fetched: Fetch = initial ? { kind: 'ready', response: initial } : fetchedState;
   const [attempt, setAttempt] = useState(0);
   const [introDone, setIntroDone] = useState(!expired);
   const [shown, setShown] = useState(1);

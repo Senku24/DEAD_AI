@@ -116,7 +116,7 @@ export class AudioEngine {
     const s = useSettings.getState();
     const t = this.ctx.currentTime;
     this.buses.master.gain.setTargetAtTime(s.master, t, 0.02);
-    this.buses.ambience.gain.setTargetAtTime(s.ambience, t, 0.02);
+    this.buses.ambience.gain.setTargetAtTime(s.musicMuted ? 0 : s.ambience, t, 0.02);
     this.buses.effects.gain.setTargetAtTime(s.effects, t, 0.02);
     this.buses.voice.gain.setTargetAtTime(s.voice, t, 0.02);
   }
