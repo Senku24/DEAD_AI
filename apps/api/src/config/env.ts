@@ -52,7 +52,7 @@ const EnvSchema = z.object({
   OPENAI_TEXT_TIMEOUT_MS: positiveInt(16000),
   OPENAI_REASONING_EFFORT: z.preprocess(blankToUndefined, z.enum(REASONING_EFFORTS).optional()),
   STT_PROVIDER: withDefault(z.string().min(1), 'openai'),
-  OPENAI_TRANSCRIPTION_MODEL: withDefault(z.string().min(1), 'gpt-live-transcribe'),
+  OPENAI_TRANSCRIPTION_MODEL: withDefault(z.string().min(1), 'gpt-transcribe'),
   OPENAI_TRANSCRIPTION_TIMEOUT_MS: positiveInt(15000),
   TTS_PROVIDER: withDefault(z.string().min(1), 'elevenlabs'),
   ELEVENLABS_API_KEY: optionalString,

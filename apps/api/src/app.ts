@@ -16,6 +16,7 @@ import { evidenceRoutes } from './routes/evidence.js';
 import { healthRoutes } from './routes/health.js';
 import { sessionRoutes } from './routes/sessions.js';
 import { turnRoutes } from './routes/turns.js';
+import { voiceRoutes } from './routes/voice.js';
 import type { EventBus } from './services/infra/event-bus.js';
 import type { ClientIpResolver } from './services/infra/client-ip.js';
 import type { Kv } from './services/infra/kv.js';
@@ -95,6 +96,7 @@ export function createApp(deps: AppDeps): Hono<AppEnv> {
   app.route('/v1', turnRoutes);
   app.route('/v1', evidenceRoutes);
   app.route('/v1', accusationRoutes);
+  app.route('/v1', voiceRoutes);
 
   app.onError(errorHandler);
   app.notFound(notFoundHandler);

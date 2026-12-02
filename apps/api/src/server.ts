@@ -4,6 +4,7 @@ import { createPrisma } from './db/client.js';
 import { createApp, type AppDeps } from './app.js';
 import { createLogger } from './logger.js';
 import { createLlmProvider } from './providers/llm/index.js';
+import { OpenAiTranscriptionProvider } from './providers/speech-to-text/openai-transcription.js';
 import { validateAllScenarios } from './scenarios/registry.js';
 import { startCleanupJob } from './jobs/cleanup.js';
 import { EventBus } from './services/infra/event-bus.js';
@@ -23,7 +24,14 @@ const deps: AppDeps = {
   prisma: createPrisma(config.databaseUrl),
   kv: createKv(config.redisUrl, { onFallback: (message) => logger.warn(message) }),
   llm: createLlmProvider(config),
-  stt: null,
+  stt:
+    config.flags.voice && config.ai.apiKey && config.stt.provider === 'openai'
+      ? new OpenAiTranscriptionProvider({
+          apiKey: config.ai.apiKey,
+          model: config.stt.model,
+          timeoutMs: config.stt.timeoutMs,
+        })
+      : null,
   tts: null,
   bus: new EventBus(),
   logger,
