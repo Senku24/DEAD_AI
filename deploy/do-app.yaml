@@ -1,0 +1,93 @@
+# DigitalOcean App Platform spec for the DEAD AIR API.
+#   doctl apps create --spec deploy/do-app.yaml      (first deploy)
+#   doctl apps update <app-id> --spec deploy/do-app.yaml
+# Secrets are declared as type SECRET with no value: set them in the DO dashboard (or `doctl`), never here.
+# Run ONE instance: the SSE event bus is in-process (see README "Known limitations").
+name: dead-air-api
+region: nyc
+
+services:
+  - name: api
+    dockerfile_path: deploy/api.Dockerfile
+    github:
+      repo: OWNER/REPO # replace with your GitHub repository
+      branch: main
+      deploy_on_push: true
+    http_port: 3001
+    instance_count: 1
+    instance_size_slug: apps-s-1vcpu-1gb
+    health_check:
+      http_path: /v1/health
+      initial_delay_seconds: 15
+      period_seconds: 30
+    routes:
+      - path: /
+    envs:
+      - { key: NODE_ENV, value: production }
+      - { key: PORT, value: '3001' }
+      # Origin of the Vercel web app (https, no trailing slash). Also the CORS allowlist.
+      - { key: WEB_URL, value: 'https://YOUR-WEB-DOMAIN' }
+      - { key: ALLOWED_ORIGINS, value: 'https://YOUR-WEB-DOMAIN' }
+      # App Platform terminates TLS in one proxy hop and appends the client IP to X-Forwarded-For.
+      # Put a CDN/WAF in front of the API? Raise TRUST_PROXY_HOPS accordingly.
+      - { key: TRUST_PROXY, value: 'true' }
+      - { key: TRUST_PROXY_HOPS, value: '1' }
+      - { key: DATABASE_URL, scope: RUN_AND_BUILD_TIME, type: SECRET }
+      - { key: REDIS_URL, type: SECRET }
+      - { key: SESSION_TOKEN_SECRET, type: SECRET }
+      - { key: COOKIE_SECRET, type: SECRET }
+      - { key: SESSION_RETENTION_HOURS, value: '24' }
+      - { key: OPENAI_API_KEY, type: SECRET }
+      - { key: OPENAI_TEXT_MODEL, value: gpt-6-luna }
+      - { key: OPENAI_REASONING_EFFORT, value: none }
+      - { key: OPENAI_TRANSCRIPTION_MODEL, value: gpt-transcribe }
+      - { key: ELEVENLABS_API_KEY, type: SECRET }
+      - { key: ELEVENLABS_TTS_MODEL, value: eleven_v4 }
+      # ElevenLabs voice IDs (not really secret; SECRET just keeps the spec free of values). Leave a voice
+      # unset and that character falls back to captions only.
+      - { key: ELEVENLABS_VOICE_ID_EVELYN, type: SECRET }
+      - { key: ELEVENLABS_VOICE_ID_SOREN, type: SECRET }
+      - { key: ELEVENLABS_VOICE_ID_JONAH, type: SECRET }
+      - { key: ELEVENLABS_VOICE_ID_CELIA, type: SECRET }
+      - { key: ELEVENLABS_VOICE_ID_MARA, type: SECRET }
+      - { key: ELEVENLABS_VOICE_ID_NARRATOR, type: SECRET }
+      - { key: ENABLE_VOICE, value: 'true' }
+      - { key: ENABLE_DEMO_MODE, value: 'false' }
+      - { key: LOG_LEVEL, value: info }
+      - { key: SENTRY_DSN, type: SECRET }
+
+jobs:
+  # Release step: runs `prisma migrate deploy` against DATABASE_URL before each new deployment goes live.
+  - name: migrate
+    kind: PRE_DEPLOY
+    dockerfile_path: deploy/api.Dockerfile
+    github:
+      repo: OWNER/REPO
+      branch: main
+    run_command: bun run db:deploy
+    instance_count: 1
+    instance_size_slug: apps-s-1vcpu-0.5gb
+    envs:
+      - { key: NODE_ENV, value: production }
+      - { key: DATABASE_URL, scope: RUN_AND_BUILD_TIME, type: SECRET }
+
+  # Hourly expired-session cleanup (retention + stale briefings). Same code the API also runs in-process.
+  - name: cleanup
+    kind: SCHEDULED
+    schedule:
+      cron: '0 * * * *'
+      time_zone: UTC
+    dockerfile_path: deploy/api.Dockerfile
+    github:
+      repo: OWNER/REPO
+      branch: main
+    run_command: bun run cleanup
+    instance_count: 1
+    instance_size_slug: apps-s-1vcpu-0.5gb
+    envs:
+      - { key: NODE_ENV, value: production }
+      - { key: DATABASE_URL, scope: RUN_AND_BUILD_TIME, type: SECRET }
+      - { key: SESSION_TOKEN_SECRET, type: SECRET }
+      - { key: COOKIE_SECRET, type: SECRET }
+      - { key: SESSION_RETENTION_HOURS, value: '24' }
+      - { key: LOG_LEVEL, value: info }

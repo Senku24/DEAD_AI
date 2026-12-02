@@ -181,7 +181,7 @@ describe('PlayPage', () => {
       report: {
         outcome: 'CASE_UNSOLVED',
         selectedSuspectId: null,
-        murdererId: 'mara',
+        killerId: 'mara',
         cluesFound: 0,
         cluesTotal: 8,
         supportingFound: 0,

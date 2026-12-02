@@ -56,7 +56,7 @@ const response = (correct: boolean): AccusationResponse => ({
   report: {
     outcome: correct ? 'CASE_CLOSED' : 'CASE_UNSOLVED',
     selectedSuspectId: 'soren',
-    murdererId: 'mara',
+    killerId: 'mara',
     cluesFound: 3,
     cluesTotal: 8,
     supportingFound: 1,

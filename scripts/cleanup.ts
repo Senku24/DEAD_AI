@@ -15,4 +15,7 @@ async function main(): Promise<void> {
   }
 }
 
-void main();
+main().catch((err: unknown) => {
+  console.error('cleanup job failed', err);
+  process.exit(1);
+});

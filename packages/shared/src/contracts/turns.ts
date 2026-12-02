@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { MAX_INPUT_CHARS, MAX_PRESENTED_CLUES } from '../constants/limits';
-import { CharacterIdSchema, ClueIdSchema } from '../schemas/scenario';
+import { CharacterIdSchema, ClueIdSchema } from '../schemas/ids';
 import { DELIVERIES, EMOTIONS } from '../schemas/character-turn';
 import { PublicClueSchema, SessionModeSchema } from './sessions';
 

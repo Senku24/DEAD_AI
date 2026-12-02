@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { CharacterIdSchema } from '../schemas/scenario';
+import { CharacterIdSchema } from '../schemas/ids';
 import { GamePhaseSchema, PublicTimelineEntrySchema } from './sessions';
 
 export const AccusationRequestSchema = z.object({ suspectId: CharacterIdSchema });
@@ -8,7 +8,7 @@ export type AccusationRequest = z.infer<typeof AccusationRequestSchema>;
 export const CaseReportSchema = z.object({
   outcome: z.enum(['CASE_CLOSED', 'CASE_UNSOLVED']),
   selectedSuspectId: CharacterIdSchema.nullable(),
-  murdererId: CharacterIdSchema,
+  killerId: CharacterIdSchema,
   cluesFound: z.number().int().nonnegative(),
   cluesTotal: z.number().int().nonnegative(),
   supportingFound: z.number().int().nonnegative(),

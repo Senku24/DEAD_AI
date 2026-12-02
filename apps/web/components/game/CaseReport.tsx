@@ -67,7 +67,7 @@ export function CaseReport({ report, characters, transcripts, onReopen, onDelete
             label="You accused"
             value={report.selectedSuspectId ? nameOf(report.selectedSuspectId) : 'No accusation — time expired'}
           />
-          <Stat label="The killer" value={nameOf(report.murdererId)} />
+          <Stat label="The killer" value={nameOf(report.killerId)} />
           <Stat label="Completion time" value={formatDuration(report.durationSeconds)} />
           <Stat label="Evidence collected" value={`${report.cluesFound} / ${report.cluesTotal}`} />
           <Stat label="Supporting evidence" value={`${report.supportingFound} / ${report.supportingTotal}`} />

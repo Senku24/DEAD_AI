@@ -1,8 +1,6 @@
 import { z } from 'zod';
-import { CHARACTER_IDS, CLUE_IDS, SCENARIO_ID, SCENARIO_VERSION } from '../constants/ids';
-
-export const CharacterIdSchema = z.enum(CHARACTER_IDS);
-export const ClueIdSchema = z.enum(CLUE_IDS);
+import { SCENARIO_ID, SCENARIO_VERSION } from '../constants/ids';
+import { CharacterIdSchema, ClueIdSchema } from './ids';
 
 export const FactDefinitionSchema = z.object({
   id: z.string().min(1),

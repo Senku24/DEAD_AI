@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { CharacterIdSchema } from '../schemas/scenario';
+import { CharacterIdSchema } from '../schemas/ids';
 
 export const TranscriptionResponseSchema = z.object({
   transcript: z.string(),

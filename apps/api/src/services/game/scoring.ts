@@ -26,12 +26,12 @@ export function buildReport(input: ReportInput): CaseReport {
   const recap = CLUE_IDS.filter((id) => found.has(id) && investigationSet.has(id)).map(
     (id) => scenario.recap[id],
   );
-  const murdererId = scenario.solution.murdererId;
+  const killerId = scenario.solution.murdererId;
 
   return {
-    outcome: selectedSuspectId === murdererId ? 'CASE_CLOSED' : 'CASE_UNSOLVED',
+    outcome: selectedSuspectId === killerId ? 'CASE_CLOSED' : 'CASE_UNSOLVED',
     selectedSuspectId,
-    murdererId,
+    killerId,
     cluesFound: investigation.filter((id) => found.has(id)).length,
     cluesTotal: investigation.length,
     supportingFound: SUPPORTING_CLUE_IDS.filter((id) => found.has(id)).length,

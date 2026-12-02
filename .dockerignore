@@ -1,0 +1,20 @@
+.git
+.env
+.env.*
+!.env.example
+**/node_modules
+**/.next
+apps/api/generated
+.superpowers
+coverage
+playwright-report
+test-results
+*.tsbuildinfo
+.DS_Store
+# The API image does not serve web assets, docs or asset-generation scripts. apps/web/package.json stays
+# because the Bun workspace lockfile covers every workspace.
+apps/web/*
+!apps/web/package.json
+scripts/assets
+docs
+DEAD_AIR_PRD.md

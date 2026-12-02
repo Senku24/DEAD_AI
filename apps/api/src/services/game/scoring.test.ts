@@ -26,7 +26,7 @@ describe('buildReport', () => {
     const r = buildReport(base);
     expect(r.outcome).toBe('CASE_CLOSED');
     expect(r.selectedSuspectId).toBe('mara');
-    expect(r.murdererId).toBe('mara');
+    expect(r.killerId).toBe('mara');
     expect(r.cluesTotal).toBe(7);
     expect(r.cluesFound).toBe(4);
     expect(r.supportingTotal).toBe(4);

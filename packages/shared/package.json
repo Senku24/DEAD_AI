@@ -1,6 +1,7 @@
 {
   "name": "@dead-air/shared",
   "private": true,
+  "sideEffects": false,
   "version": "0.1.0",
   "type": "module",
   "scripts": {

@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { GAME_PHASES, SCENARIO_ID } from '../constants/ids';
-import { CharacterIdSchema, ClueIdSchema } from '../schemas/scenario';
+import { CharacterIdSchema, ClueIdSchema } from '../schemas/ids';
 
 export const SESSION_STATUSES = ['ACTIVE', 'COMPLETED', 'EXPIRED', 'ABANDONED'] as const;
 export const SessionStatusSchema = z.enum(SESSION_STATUSES);

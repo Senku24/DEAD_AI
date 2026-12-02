@@ -375,7 +375,7 @@ describe('start and state', () => {
     await mutate(player, 'POST', `/sessions/${player.sessionId}/start`);
     clock = new Date(T0.getTime() + 301_000);
     const text = JSON.stringify(await state(player));
-    expect(text).not.toMatch(/murdererId|solution/);
+    expect(text).not.toMatch(/murdererId|killerId|solution/);
     const secrets = case001.characters.flatMap((c) => [
       ...c.privateKnowledge,
       ...c.secrets.map((x) => x.content),

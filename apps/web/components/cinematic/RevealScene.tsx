@@ -121,8 +121,8 @@ export function RevealScene({ sessionId, initial, expired = false }: RevealScene
     }
   };
 
-  const murdererId: CharacterId | null = response?.report.murdererId ?? null;
-  const murderer = characters?.find((c) => c.id === murdererId);
+  const killerId: CharacterId | null = response?.report.killerId ?? null;
+  const murderer = characters?.find((c) => c.id === killerId);
   const closed = response?.result === 'CASE_CLOSED';
 
   return (
@@ -176,7 +176,7 @@ export function RevealScene({ sessionId, initial, expired = false }: RevealScene
               )}
             >
               <Image
-                src={IMAGE_ASSETS.characters[response.report.murdererId]}
+                src={IMAGE_ASSETS.characters[response.report.killerId]}
                 alt={murderer ? `Portrait of ${murderer.name}, the killer` : 'Portrait of the killer'}
                 fill
                 sizes="(min-width: 768px) 320px, 260px"
