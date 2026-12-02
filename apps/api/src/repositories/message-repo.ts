@@ -28,6 +28,9 @@ export function createMessageRepo(db: Db) {
       db.characterMessage.count({ where: { sessionId, role: 'USER' } }),
     countVoiceTurns: (sessionId: string) =>
       db.characterMessage.count({ where: { sessionId, role: 'USER', interactionMode: 'VOICE' } }),
+    /** A CHARACTER line by id, only if it belongs to this session and character. */
+    findCharacterLine: (sessionId: string, characterId: string, id: string) =>
+      db.characterMessage.findFirst({ where: { id, sessionId, characterId, role: 'CHARACTER' } }),
     insert: (data: Prisma.CharacterMessageUncheckedCreateInput) => db.characterMessage.create({ data }),
   };
 }

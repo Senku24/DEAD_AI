@@ -1,8 +1,8 @@
 import { z } from 'zod';
-import type { CharacterId } from '@dead-air/shared';
+import { CHARACTER_IDS, type CharacterId } from '@dead-air/shared';
 
 type VoiceKey = CharacterId | 'narrator';
-const VOICE_KEYS: readonly VoiceKey[] = ['evelyn', 'soren', 'jonah', 'celia', 'mara', 'narrator'];
+const VOICE_KEYS: readonly VoiceKey[] = [...CHARACTER_IDS, 'narrator'];
 
 const MIN_PRODUCTION_SECRET_LENGTH = 32;
 

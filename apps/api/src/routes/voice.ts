@@ -1,4 +1,5 @@
 import { Hono } from 'hono';
+import { NarrationRequestSchema, SpeechRequestSchema } from '@dead-air/shared';
 import { AUDIO_BODY_LIMIT_BYTES, type AppEnv } from '../app.js';
 import { requireCsrf } from '../middleware/csrf.js';
 import { ApiError } from '../middleware/errors.js';
@@ -8,14 +9,30 @@ import { createMessageRepo } from '../repositories/message-repo.js';
 import { computePhase } from '../services/game/clock.js';
 import { assertCanAct } from '../services/game/phase.js';
 import { rateLimit } from '../services/infra/rate-limiter.js';
+import { VoiceService } from '../services/voice/voice-service.js';
 import { signTranscriptToken } from '../services/voice/transcript-token.js';
 
 const ALLOWED_AUDIO_MIMES = new Set(['audio/webm', 'audio/ogg', 'audio/mp4', 'audio/wav']);
 const TRANSCRIPT_TOKEN_TTL_SECONDS = 120;
 const STT_RATE_LIMIT = 10;
 const STT_RATE_WINDOW_SECONDS = 60;
+const TTS_RATE_LIMIT = 30;
+const TTS_RATE_WINDOW_SECONDS = 60;
+const AUDIO_HEADERS = { 'content-type': 'audio/mpeg', 'cache-control': 'no-store' };
 
-export const voiceRoutes = new Hono<AppEnv>().post(
+const SpeechBody = SpeechRequestSchema.strict();
+const NarrationBody = NarrationRequestSchema.strict();
+
+async function readBody(c: { req: { json: () => Promise<unknown> } }): Promise<unknown> {
+  try {
+    return await c.req.json();
+  } catch {
+    throw new ApiError('INVALID_REQUEST', 'Invalid request body');
+  }
+}
+
+export const voiceRoutes = new Hono<AppEnv>()
+  .post(
   '/sessions/:sessionId/voice/transcription',
   requireCsrf,
   requireSession,
@@ -83,4 +100,31 @@ export const voiceRoutes = new Hono<AppEnv>().post(
     );
     return c.json({ transcript: text, transcriptToken: token, expiresAt });
   },
-);
+)
+  .post('/sessions/:sessionId/voice/speech', requireCsrf, requireSession, async (c) => {
+    const deps = c.get('deps');
+    const session = c.get('session');
+    const parsed = SpeechBody.safeParse(await readBody(c));
+    if (!parsed.success) throw new ApiError('INVALID_REQUEST', 'Invalid speech request');
+    await rateLimit(deps.kv, `tts:${session.id}`, TTS_RATE_LIMIT, TTS_RATE_WINDOW_SECONDS);
+    const audio = await new VoiceService(deps).speakTurn(
+      session,
+      parsed.data.characterId,
+      parsed.data.turnId,
+      c.req.raw.signal,
+    );
+    return new Response(audio, { headers: AUDIO_HEADERS });
+  })
+  .post('/sessions/:sessionId/voice/narration', requireCsrf, requireSession, async (c) => {
+    const deps = c.get('deps');
+    const session = c.get('session');
+    const parsed = NarrationBody.safeParse(await readBody(c));
+    if (!parsed.success) throw new ApiError('INVALID_REQUEST', 'Invalid narration request');
+    await rateLimit(deps.kv, `tts:${session.id}`, TTS_RATE_LIMIT, TTS_RATE_WINDOW_SECONDS);
+    const audio = await new VoiceService(deps).narrate(
+      session,
+      parsed.data.script,
+      c.req.raw.signal,
+    );
+    return new Response(audio, { headers: AUDIO_HEADERS });
+  });

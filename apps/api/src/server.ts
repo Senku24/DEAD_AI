@@ -5,6 +5,7 @@ import { createApp, type AppDeps } from './app.js';
 import { createLogger } from './logger.js';
 import { createLlmProvider } from './providers/llm/index.js';
 import { OpenAiTranscriptionProvider } from './providers/speech-to-text/openai-transcription.js';
+import { ElevenLabsTtsProvider } from './providers/text-to-speech/elevenlabs.js';
 import { validateAllScenarios } from './scenarios/registry.js';
 import { startCleanupJob } from './jobs/cleanup.js';
 import { EventBus } from './services/infra/event-bus.js';
@@ -32,7 +33,10 @@ const deps: AppDeps = {
           timeoutMs: config.stt.timeoutMs,
         })
       : null,
-  tts: null,
+  tts:
+    config.flags.voice && config.tts.apiKey
+      ? new ElevenLabsTtsProvider({ apiKey: config.tts.apiKey, timeoutMs: config.tts.timeoutMs })
+      : null,
   bus: new EventBus(),
   logger,
   now: () => new Date(),
