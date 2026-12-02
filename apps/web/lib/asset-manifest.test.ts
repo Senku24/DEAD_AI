@@ -1,4 +1,4 @@
-import { existsSync, statSync } from 'node:fs';
+import { existsSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import sharp from 'sharp';
 import { CHARACTER_IDS, CLUE_IDS } from '@dead-air/shared';
@@ -53,9 +53,66 @@ describe('manifest mappings', () => {
   it('maps every clue to a known evidence image', () => {
     for (const id of CLUE_IDS) expect(known.has(CLUE_IMAGE[id] ?? '')).toBe(true);
   });
+});
 
-  it('exposes the audio paths (files are created and checked in Task 22)', () => {
-    expect(Object.keys(AUDIO_ASSETS)).toHaveLength(11);
-    for (const url of Object.values(AUDIO_ASSETS)) expect(url).toMatch(/^\/assets\/audio\/.+\.(ogg|wav)$/);
+/** Duration in seconds from a RIFF/WAVE file's `fmt ` and `data` chunks. */
+function wavDuration(path: string): number {
+  const b = readFileSync(path);
+  expect(b.toString('ascii', 0, 4)).toBe('RIFF');
+  expect(b.toString('ascii', 8, 12)).toBe('WAVE');
+  let rate = 0;
+  let frameBytes = 0;
+  for (let o = 12; o + 8 <= b.length; ) {
+    const id = b.toString('ascii', o, o + 4);
+    const size = b.readUInt32LE(o + 4);
+    if (id === 'fmt ') {
+      rate = b.readUInt32LE(o + 12);
+      frameBytes = b.readUInt16LE(o + 20);
+    } else if (id === 'data') {
+      return size / frameBytes / rate;
+    }
+    o += 8 + size + (size % 2);
+  }
+  throw new Error(`no data chunk in ${path}`);
+}
+
+/** PRD §6.4 duration bounds in seconds (open at 0 where the PRD says "under"/"short"). */
+const SFX_BOUNDS: Record<string, [number, number]> = {
+  sfxTapeStart: [0.3, 1.5],
+  sfxTapeStop: [0.3, 1.5],
+  sfxRadioStatic: [0.1, 1],
+  sfxMessageChime: [0.5, 1],
+  sfxEvidenceAdded: [0.1, 0.7],
+  sfxSceneTransition: [1.5, 2],
+  sfxWarningTick: [0.15, 0.25],
+  sfxCaseClosed: [1.4, 1.6],
+  sfxCaseUnsolved: [1.4, 1.6],
+};
+
+describe('audio asset manifest', () => {
+  const entries = Object.entries(AUDIO_ASSETS);
+
+  it('lists the 11 PRD §8.5 audio paths', () => {
+    expect(entries).toHaveLength(11);
+    expect(new Set(Object.values(AUDIO_ASSETS)).size).toBe(11);
+    for (const [, url] of entries) expect(url).toMatch(/^\/assets\/audio\/.+\.(ogg|wav)$/);
+  });
+
+  it.each(entries)('%s exists and is non-empty', (_key, url) => {
+    expect(existsSync(onDisk(url))).toBe(true);
+    expect(statSync(onDisk(url)).size).toBeGreaterThan(1000);
+  });
+
+  it.each(Object.entries(SFX_BOUNDS))('%s duration is within its PRD bound', (key, [min, max]) => {
+    const url = AUDIO_ASSETS[key as keyof typeof AUDIO_ASSETS];
+    const d = wavDuration(onDisk(url));
+    expect(d).toBeGreaterThanOrEqual(min);
+    expect(d).toBeLessThanOrEqual(max);
+  });
+
+  it.each([AUDIO_ASSETS.ambienceStormLoop, AUDIO_ASSETS.ambienceRoomTone])('%s is an OGG under 1.2MB', (url) => {
+    const b = readFileSync(onDisk(url));
+    expect(b.toString('ascii', 0, 4)).toBe('OggS');
+    expect(b.length).toBeLessThan(1.2 * 1024 * 1024);
   });
 });
