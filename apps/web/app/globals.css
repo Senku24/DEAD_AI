@@ -212,3 +212,22 @@ html[data-reduced-motion='true'] .landing-drift,
 html[data-reduced-motion='true'] .landing-flicker {
   animation: none !important;
 }
+
+/* Typing indicator (PRD §2.6): three low-contrast pulses; static when motion is reduced. */
+@keyframes typing-pulse {
+  0%, 100% { opacity: 0.25; }
+  50% { opacity: 0.9; }
+}
+
+.typing-pulse {
+  animation: typing-pulse 1.4s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .typing-pulse { animation: none !important; opacity: 0.6; }
+}
+
+html[data-reduced-motion='true'] .typing-pulse {
+  animation: none !important;
+  opacity: 0.6;
+}

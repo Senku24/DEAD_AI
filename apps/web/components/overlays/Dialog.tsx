@@ -39,13 +39,23 @@ export interface DialogProps {
   eyebrow?: string;
   children: ReactNode;
   className?: string;
+  /** `center` modal (default), or `drawer`: bottom sheet below 640px, right-hand drawer above. */
+  placement?: 'center' | 'drawer';
 }
 
 /**
  * Accessible modal: role=dialog + aria-modal, labelled by its title. Traps Tab, closes on Escape or
  * backdrop click, locks page scroll, and returns focus to whatever opened it.
  */
-export function Dialog({ open, onClose, title, eyebrow, children, className }: DialogProps) {
+export function Dialog({
+  open,
+  onClose,
+  title,
+  eyebrow,
+  children,
+  className,
+  placement = 'center',
+}: DialogProps) {
   const isClient = useSyncExternalStore(noopSubscribe, () => true, () => false);
   const reduced = useReducedMotion();
   const titleId = useId();
@@ -113,7 +123,10 @@ export function Dialog({ open, onClose, title, eyebrow, children, className }: D
       {open ? (
         <motion.div
           key="dialog"
-          className="fixed inset-0 z-40 flex items-end justify-center p-4 sm:items-center"
+          className={cn(
+            'fixed inset-0 z-40 flex items-end justify-center',
+            placement === 'drawer' ? 'sm:items-stretch sm:justify-end' : 'p-4 sm:items-center',
+          )}
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
@@ -136,7 +149,10 @@ export function Dialog({ open, onClose, title, eyebrow, children, className }: D
             exit={reduced ? undefined : { y: 8 }}
             transition={fade}
             className={cn(
-              'relative flex max-h-[88dvh] w-full max-w-lg flex-col overflow-hidden rounded-sm border border-line bg-ink-850 shadow-2xl shadow-ink-950 outline-none',
+              'relative flex w-full flex-col overflow-hidden border border-line bg-ink-850 shadow-2xl shadow-ink-950 outline-none',
+              placement === 'drawer'
+                ? 'max-h-[85dvh] rounded-t-sm sm:h-full sm:max-h-none sm:max-w-sm sm:rounded-none sm:border-y-0 sm:border-r-0'
+                : 'max-h-[88dvh] max-w-lg rounded-sm',
               className,
             )}
           >
