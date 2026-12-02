@@ -47,6 +47,17 @@ export interface TranscriptMessage {
   fresh?: boolean;
 }
 
+export interface SubmitTurnOptions {
+  text?: string;
+  mode?: 'TEXT' | 'VOICE';
+  transcriptToken?: string;
+}
+
+export interface SubmittedTurn {
+  turnId: string;
+  fallback: boolean;
+}
+
 export interface GameValues {
   state: SessionState | null;
   /** Milliseconds to add to the client clock to read server time. */
@@ -70,6 +81,8 @@ export interface GameValues {
   toasts: Toast[];
   /** True while the accusation scene is open over the interrogation. */
   accusationOpen: boolean;
+  /** How the player is questioning suspects: typing, or push-to-talk (PRD §6.2). */
+  inputMode: 'TEXT' | 'VOICE';
   /** Stops any character speech that is playing; the voice layer registers the real handler. */
   stopVoice: () => void;
 }
@@ -85,8 +98,12 @@ export interface GameActions {
   selectCharacter: (characterId: CharacterId) => void;
   loadHistory: (characterId: CharacterId) => Promise<void>;
   setDraft: (characterId: CharacterId, text: string) => void;
-  /** Sends the suspect's draft (plus attached clues) as a text turn. No-op while a turn is pending. */
-  submitTurn: (characterId: CharacterId) => Promise<void>;
+  /**
+   * Sends the suspect's draft (plus attached clues) as a turn. A voice turn passes the transcript and
+   * its token instead. No-op while a turn is pending. Resolves with the validated reply, or null when
+   * nothing was recorded (blocked, or the turn failed and the text went back to the composer).
+   */
+  submitTurn: (characterId: CharacterId, options?: SubmitTurnOptions) => Promise<SubmittedTurn | null>;
   markRevealed: (characterId: CharacterId, messageId: string) => void;
   setPendingTurn: (characterId: CharacterId | null) => void;
   attachClue: (clueId: ClueId) => void;
@@ -109,6 +126,7 @@ export interface GameActions {
   openAccusation: () => void;
   closeAccusation: () => void;
   setStopVoice: (stop: () => void) => void;
+  setInputMode: (mode: 'TEXT' | 'VOICE') => void;
   reset: () => void;
 }
 
@@ -134,6 +152,7 @@ const initial = (): GameValues => ({
   notes: [],
   toasts: [],
   accusationOpen: false,
+  inputMode: 'TEXT',
   stopVoice: noop,
 });
 
@@ -241,29 +260,35 @@ export const useGame = create<GameValues & GameActions>()((set, get) => ({
 
   setPendingTurn: (pendingTurn) => set({ pendingTurn }),
 
-  submitTurn: async (characterId) => {
+  submitTurn: async (characterId, options = {}) => {
     const s = get();
-    const text = s.drafts[characterId].trim();
-    if (s.pendingTurn || !s.state || s.history[characterId] !== 'ready' || text === '') return;
+    const mode = options.mode ?? 'TEXT';
+    const text = (options.text ?? s.drafts[characterId]).trim();
+    if (s.pendingTurn || !s.state || s.history[characterId] !== 'ready' || text === '') return null;
     const sessionId = s.state.sessionId;
     const presentedClueIds = s.attachedClues;
-    const draft = s.drafts[characterId];
+    const draft = options.text ?? s.drafts[characterId];
     const optimistic: TranscriptMessage = {
       id: `local-user-${++localSeq}`,
       role: 'USER',
       content: text,
       createdAt: new Date().toISOString(),
-      mode: 'TEXT',
+      mode,
     };
     set((cur) => ({
       pendingTurn: characterId,
-      drafts: { ...cur.drafts, [characterId]: '' },
+      drafts: options.text === undefined ? { ...cur.drafts, [characterId]: '' } : cur.drafts,
       attachedClues: [],
       messages: { ...cur.messages, [characterId]: [...cur.messages[characterId], optimistic] },
     }));
 
     try {
-      const res = await api.turn(sessionId, characterId, { text, mode: 'TEXT', presentedClueIds });
+      const res = await api.turn(sessionId, characterId, {
+        text,
+        mode,
+        presentedClueIds,
+        ...(options.transcriptToken ? { transcriptToken: options.transcriptToken } : {}),
+      });
       const reply: TranscriptMessage = res.fallback
         ? systemLine('The line is unstable. Put the question to them again.', res.dialogue)
         : {
@@ -271,21 +296,30 @@ export const useGame = create<GameValues & GameActions>()((set, get) => ({
             role: 'CHARACTER',
             content: res.dialogue,
             createdAt: new Date().toISOString(),
-            mode: 'TEXT',
+            mode,
             fresh: true,
           };
       set((cur) => ({
         messages: { ...cur.messages, [characterId]: [...cur.messages[characterId], reply] },
         emotions: res.fallback ? cur.emotions : { ...cur.emotions, [characterId]: res.emotion },
-        state:
-          cur.state && !cur.state.interrogatedCharacterIds.includes(characterId)
-            ? {
-                ...cur.state,
-                interrogatedCharacterIds: [...cur.state.interrogatedCharacterIds, characterId],
-              }
-            : cur.state,
+        state: cur.state
+          ? {
+              ...cur.state,
+              interrogatedCharacterIds: cur.state.interrogatedCharacterIds.includes(characterId)
+                ? cur.state.interrogatedCharacterIds
+                : [...cur.state.interrogatedCharacterIds, characterId],
+              voice:
+                mode === 'VOICE'
+                  ? {
+                      ...cur.state.voice,
+                      turnsRemaining: Math.max(0, cur.state.voice.turnsRemaining - 1),
+                    }
+                  : cur.state.voice,
+            }
+          : cur.state,
       }));
       if (res.newClues.length > 0) get().addClues(res.newClues);
+      return { turnId: res.turnId, fallback: res.fallback };
     } catch (err) {
       // The turn was not recorded: withdraw the question and hand it back to the composer.
       set((cur) => ({
@@ -306,6 +340,7 @@ export const useGame = create<GameValues & GameActions>()((set, get) => ({
       ) {
         await get().refreshState();
       }
+      return null;
     } finally {
       set({ pendingTurn: null });
     }
@@ -409,6 +444,8 @@ export const useGame = create<GameValues & GameActions>()((set, get) => ({
   closeAccusation: () => set({ accusationOpen: false }),
 
   setStopVoice: (stopVoice) => set({ stopVoice }),
+
+  setInputMode: (inputMode) => set({ inputMode }),
 
   reset: () => set(initial()),
 }));

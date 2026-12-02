@@ -169,6 +169,55 @@ describe('game store', () => {
     expect(s.emotions.soren).toBe('nervous');
   });
 
+  it('submits a voice transcript with its token, leaves the draft alone and spends a voice turn', async () => {
+    mocks.turn.mockResolvedValue({
+      turnId: 't2',
+      characterId: 'soren',
+      dialogue: 'I heard the door.',
+      emotion: 'calm',
+      delivery: 'quiet',
+      newClues: [],
+      remainingSeconds: 270,
+      fallback: false,
+      demo: false,
+    } satisfies TurnResponse);
+    const store = useGame.getState();
+    store.setState(baseState());
+    store.selectCharacter('soren');
+    await vi.waitFor(() => expect(useGame.getState().history.soren).toBe('ready'));
+    store.setDraft('soren', 'unrelated draft');
+
+    const result = await useGame.getState().submitTurn('soren', {
+      text: 'Who found him?',
+      mode: 'VOICE',
+      transcriptToken: 'tok',
+    });
+    expect(result).toEqual({ turnId: 't2', fallback: false });
+    expect(mocks.turn).toHaveBeenCalledWith('sess-1', 'soren', {
+      text: 'Who found him?',
+      mode: 'VOICE',
+      presentedClueIds: [],
+      transcriptToken: 'tok',
+    });
+    const s = useGame.getState();
+    expect(s.drafts.soren).toBe('unrelated draft');
+    expect(s.messages.soren.map((m) => m.mode)).toEqual(['VOICE', 'VOICE']);
+    expect(s.state?.voice.turnsRemaining).toBe(14);
+  });
+
+  it('returns a failed voice transcript to the composer', async () => {
+    mocks.turn.mockRejectedValue(new Error('offline'));
+    const store = useGame.getState();
+    store.setState(baseState());
+    store.selectCharacter('soren');
+    await vi.waitFor(() => expect(useGame.getState().history.soren).toBe('ready'));
+    const result = await useGame
+      .getState()
+      .submitTurn('soren', { text: 'Who found him?', mode: 'VOICE', transcriptToken: 'tok' });
+    expect(result).toBeNull();
+    expect(useGame.getState().drafts.soren).toBe('Who found him?');
+  });
+
   it('adds clues once per id', () => {
     const store = useGame.getState();
     store.setState(baseState());

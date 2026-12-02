@@ -17,6 +17,8 @@ export interface MessageComposerProps {
   onDetachClue: (id: ClueId) => void;
   /** Disables typing and sending (a response is pending, or the history is still opening). */
   disabled?: boolean;
+  /** Voice status line (recording time, transcript, speaking, failures), shown above the input. */
+  statusSlot?: ReactNode;
   /** Text / voice mode toggle, rendered beside the composer (Task 28). */
   modeSlot?: ReactNode;
   /** Microphone control, rendered beside the send button (Task 28). */
@@ -35,6 +37,7 @@ export function MessageComposer({
   attachedClues,
   onDetachClue,
   disabled = false,
+  statusSlot,
   modeSlot,
   voiceSlot,
   className,
@@ -78,6 +81,8 @@ export function MessageComposer({
           ))}
         </ul>
       ) : null}
+
+      {statusSlot ? <div className="mb-2">{statusSlot}</div> : null}
 
       <div className="flex items-end gap-2">
         <label className="sr-only" htmlFor={`${counterId}-input`}>

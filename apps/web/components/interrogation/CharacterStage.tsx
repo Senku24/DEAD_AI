@@ -10,18 +10,15 @@ import { useGame } from '@/lib/game-store';
 import { CharacterIdentity } from './CharacterIdentity';
 import { CharacterPortrait } from './CharacterPortrait';
 import { ConversationTranscript } from './ConversationTranscript';
-import { MessageComposer } from './MessageComposer';
+import { VoiceComposer } from '@/components/voice/VoiceComposer';
 
 export interface CharacterStageProps {
   /** Suspect carousel shown under the portrait header on mobile only (PRD §7.4 mobile layout). */
   suspectsSlot?: ReactNode;
-  /** Passed through to the composer (Task 28 voice controls). */
-  modeSlot?: ReactNode;
-  voiceSlot?: ReactNode;
 }
 
 /** Main interrogation column: scene backdrop, portrait + identity, transcript and composer. */
-export function CharacterStage({ suspectsSlot, modeSlot, voiceSlot }: CharacterStageProps) {
+export function CharacterStage({ suspectsSlot }: CharacterStageProps) {
   const reducedMotion = useReducedMotion();
   const selected = useGame((s) => s.selected);
   const character = useGame((s) => s.state?.characters.find((c) => c.id === s.selected) ?? null);
@@ -91,15 +88,16 @@ export function CharacterStage({ suspectsSlot, modeSlot, voiceSlot }: CharacterS
             onRevealed={onRevealed}
             className="min-h-0 flex-1"
           />
-          <MessageComposer
+          <VoiceComposer
+            key={character.id}
+            characterId={character.id}
+            speakerName={character.name}
             value={draft}
             onChange={(text) => setDraft(character.id, text)}
             onSubmit={() => void submitTurn(character.id)}
             attachedClues={chips}
             onDetachClue={detachClue}
             disabled={pendingTurn !== null || history !== 'ready'}
-            modeSlot={modeSlot}
-            voiceSlot={voiceSlot}
             className="pb-[max(0.75rem,env(safe-area-inset-bottom))]"
           />
         </>
