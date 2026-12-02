@@ -221,10 +221,18 @@ export class AudioEngine {
       finish = resolve;
     });
     let cleanup: () => void = () => undefined;
+    let cancelBody: () => void = () => undefined;
+    let onStopped: () => void = () => undefined;
+    const stoppedSignal = new Promise<void>((resolve) => {
+      onStopped = resolve;
+    });
     const stop = () => {
+      if (stopped) return;
       stopped = true;
       this.voices.delete(stop);
+      cancelBody();
       cleanup();
+      onStopped();
       finish();
     };
 
@@ -249,49 +257,68 @@ export class AudioEngine {
       };
       try {
         const res = typeof input === 'string' ? await fetch(input, { credentials: 'include' }) : input;
+        cancelBody = () => void res.body?.cancel().catch(() => undefined);
+        if (stopped) {
+          cancelBody();
+          return;
+        }
         if (!res.ok) {
           stop();
           return;
         }
-        if (stopped) return;
         node = ctx.createMediaElementSource(el);
         node.connect(buses.voice);
         el.onended = () => stop();
 
         if (selectStreamStrategy() === 'mediasource' && res.body) {
+          const reader = res.body.getReader();
+          cancelBody = () => void reader.cancel().catch(() => undefined);
           const mediaSource = new MediaSource();
-          objectUrl = URL.createObjectURL(mediaSource);
-          el.src = objectUrl;
-          await new Promise<void>((resolve) =>
+          const opened = new Promise<void>((resolve) =>
             mediaSource.addEventListener('sourceopen', () => resolve(), { once: true }),
           );
+          objectUrl = URL.createObjectURL(mediaSource);
+          el.src = objectUrl;
+          await Promise.race([opened, stoppedSignal]);
+          if (stopped) return;
           const sb = mediaSource.addSourceBuffer('audio/mpeg');
           const append = (chunk: Uint8Array<ArrayBuffer>) =>
             new Promise<void>((resolve, reject) => {
-              sb.addEventListener('updateend', () => resolve(), { once: true });
-              sb.addEventListener('error', () => reject(new Error('append failed')), { once: true });
+              const done = () => {
+                sb.removeEventListener('updateend', onEnd);
+                sb.removeEventListener('error', onError);
+              };
+              const onEnd = () => {
+                done();
+                resolve();
+              };
+              const onError = () => {
+                done();
+                reject(new Error('append failed'));
+              };
+              sb.addEventListener('updateend', onEnd);
+              sb.addEventListener('error', onError);
               sb.appendBuffer(chunk);
             });
-          const reader = res.body.getReader();
           let playing = false;
           for (;;) {
             const { done, value } = await reader.read();
-            if (stopped) {
-              await reader.cancel().catch(() => undefined);
-              return;
-            }
+            if (stopped) return;
             if (done) break;
             await append(value as Uint8Array<ArrayBuffer>);
+            if (stopped) return;
             if (!playing) {
               playing = true;
-              await el.play();
+              // play() resolves only once data is buffered, so it must not block further appends.
+              void el.play().catch(() => stop());
             }
           }
           if (mediaSource.readyState === 'open') mediaSource.endOfStream();
           if (!playing) stop();
         } else {
-          objectUrl = URL.createObjectURL(await res.blob());
+          const blob = await res.blob();
           if (stopped) return;
+          objectUrl = URL.createObjectURL(blob);
           el.src = objectUrl;
           await el.play();
         }
