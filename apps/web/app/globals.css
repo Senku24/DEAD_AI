@@ -131,3 +131,84 @@ html[data-reduced-motion='true'] *::after {
 html[data-reduced-motion='true'] .film-grain {
   animation: none !important;
 }
+
+/* Landing scene (PRD §7.2): slow camera drift, window-light flicker, rain. All compositor-only
+   (transform/opacity) for mobile, and all removed when motion is reduced. */
+@keyframes landing-drift {
+  from { transform: scale(1.04) translate3d(0, 0, 0); }
+  to { transform: scale(1.09) translate3d(-1.5%, -1%, 0); }
+}
+
+@keyframes landing-flicker {
+  0%, 100% { opacity: 0.85; }
+  8% { opacity: 0.55; }
+  10% { opacity: 0.9; }
+  47% { opacity: 0.8; }
+  49% { opacity: 0.45; }
+  52% { opacity: 0.85; }
+  78% { opacity: 0.7; }
+}
+
+@keyframes rain-fall {
+  to { transform: translate3d(0, var(--rain-step), 0); }
+}
+
+.landing-drift {
+  animation: landing-drift 48s var(--ease-weighted) infinite alternate;
+  will-change: transform;
+}
+
+.landing-flicker {
+  background: radial-gradient(
+    ellipse 28% 30% at 82% 46%,
+    color-mix(in srgb, var(--brass-300) 22%, transparent),
+    transparent 70%
+  );
+  mix-blend-mode: screen;
+  animation: landing-flicker 7s steps(1, end) infinite;
+}
+
+.landing-rain {
+  overflow: hidden;
+  transform: rotate(8deg) scale(1.2);
+  opacity: 0.35;
+}
+
+.landing-rain::before,
+.landing-rain::after {
+  content: '';
+  position: absolute;
+  inset: calc(var(--rain-step) * -1) 0 0 0;
+  background: var(--bone-200);
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='240'%3E%3Cg stroke='black' stroke-width='1' stroke-linecap='round'%3E%3Cpath d='M20 10v26M70 122v24M132 60v28M162 180v22M46 196v26M104 18v20'/%3E%3C/g%3E%3C/svg%3E");
+  mask-size: 180px 240px;
+  animation: rain-fall 0.6s linear infinite;
+  will-change: transform;
+}
+
+.landing-rain::before {
+  --rain-step: 240px;
+}
+
+.landing-rain::after {
+  --rain-step: 340px;
+  mask-size: 260px 340px;
+  opacity: 0.5;
+  animation-duration: 1.05s;
+}
+
+.landing-vignette {
+  background: radial-gradient(ellipse at 50% 45%, transparent 45%, color-mix(in srgb, var(--ink-950) 85%, transparent) 100%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .landing-rain { display: none; }
+  .landing-drift,
+  .landing-flicker { animation: none !important; }
+}
+
+html[data-reduced-motion='true'] .landing-rain { display: none; }
+html[data-reduced-motion='true'] .landing-drift,
+html[data-reduced-motion='true'] .landing-flicker {
+  animation: none !important;
+}
