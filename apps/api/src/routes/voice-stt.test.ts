@@ -1,3 +1,4 @@
+import { Writable } from 'node:stream';
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 import { TranscriptionResponseSchema } from '@dead-air/shared';
 import { createApp, type AppDeps } from '../app';
@@ -22,7 +23,7 @@ let clock: Date;
 let stt: SpeechToTextProvider | null;
 let app: ReturnType<typeof createApp>;
 
-function buildApp(sttProvider: SpeechToTextProvider | null) {
+function buildApp(sttProvider: SpeechToTextProvider | null, logger = createLogger('silent')) {
   const config = loadConfig({
     DATABASE_URL: 'postgres://x',
     SESSION_TOKEN_SECRET: TOKEN_SECRET,
@@ -39,7 +40,7 @@ function buildApp(sttProvider: SpeechToTextProvider | null) {
     stt: sttProvider,
     tts: null,
     bus: new EventBus(),
-    logger: createLogger('silent'),
+    logger,
     now: () => clock,
   };
   return createApp(deps);
@@ -183,11 +184,21 @@ describe('POST /v1/sessions/:id/voice/transcription', () => {
   });
 
   it('returns TRANSCRIPTION_FAILED with retryable:true on provider timeout', async () => {
-    app = buildApp({
-      transcribe: async () => {
-        throw new ProviderError('timeout', true, 'request timed out');
+    const lines: string[] = [];
+    const sink = new Writable({
+      write(chunk, _enc, cb) {
+        lines.push(String(chunk));
+        cb();
       },
     });
+    app = buildApp(
+      {
+        transcribe: async () => {
+          throw new ProviderError('timeout', true, 'request timed out');
+        },
+      },
+      createLogger('warn', sink),
+    );
     const player = await createAndStart();
     const res = await app.request(`/v1/sessions/${player.sessionId}/voice/transcription`, {
       method: 'POST',
@@ -198,6 +209,10 @@ describe('POST /v1/sessions/:id/voice/transcription', () => {
     const body = (await res.json()) as { error: { code: string; retryable: boolean } };
     expect(body.error.code).toBe('TRANSCRIPTION_FAILED');
     expect(body.error.retryable).toBe(true);
+    const logged = lines.map((l) => JSON.parse(l) as Record<string, unknown>);
+    const warn = logged.find((l) => l.msg === 'transcription failed');
+    expect(warn).toMatchObject({ level: 40, kind: 'timeout', sessionId: player.sessionId });
+    expect(lines.join('')).not.toContain('Where were you');
   });
 
   it('returns TRANSCRIPTION_FAILED on empty transcript and 400 on out-of-bounds duration or bad mime', async () => {

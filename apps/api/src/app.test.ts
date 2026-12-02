@@ -168,9 +168,9 @@ describe('body limits', () => {
   it('allows up to 2MB on the transcription route', async () => {
     const app = createApp(makeDeps());
     const body = new Uint8Array(1024 * 1024);
-    // The real route sits behind CSRF, so a within-limit body is rejected as 403, never 413.
+    // The real route sits behind CSRF, so a within-limit body reaches it and is rejected as 403.
     const ok = await app.request('/v1/sessions/abc/voice/transcription', { method: 'POST', body });
-    expect(ok.status).not.toBe(413);
+    expect(ok.status).toBe(403);
     const tooBig = await app.request('/v1/sessions/abc/voice/transcription', {
       method: 'POST',
       body: new Uint8Array(2 * 1024 * 1024 + 1),

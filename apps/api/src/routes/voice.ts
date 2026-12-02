@@ -63,6 +63,10 @@ export const voiceRoutes = new Hono<AppEnv>().post(
       text = result.text.trim();
     } catch (err) {
       const retryable = err instanceof ProviderError ? err.retryable : true;
+      deps.logger.warn(
+        { err, kind: err instanceof ProviderError ? err.kind : 'unknown', sessionId: session.id },
+        'transcription failed',
+      );
       throw new ApiError('TRANSCRIPTION_FAILED', 'Transcription failed', { retryable });
     }
 
