@@ -151,7 +151,7 @@ export function Dialog({
             className={cn(
               'relative flex w-full flex-col overflow-hidden border border-line bg-ink-850 shadow-2xl shadow-ink-950 outline-none',
               placement === 'drawer'
-                ? 'max-h-[85dvh] rounded-t-sm sm:h-full sm:max-h-none sm:max-w-sm sm:rounded-none sm:border-y-0 sm:border-r-0'
+                ? 'max-h-[85dvh] rounded-t-sm pb-[env(safe-area-inset-bottom)] sm:h-full sm:pb-0 sm:max-h-none sm:max-w-sm sm:rounded-none sm:border-y-0 sm:border-r-0'
                 : 'max-h-[88dvh] max-w-lg rounded-sm',
               className,
             )}

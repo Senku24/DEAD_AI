@@ -49,6 +49,11 @@ export class ApiClientError extends Error {
   }
 }
 
+/** The API (or its database) is down or unreachable: a 503, or no response at all. */
+export function isServiceUnavailable(err: unknown): boolean {
+  return err instanceof ApiClientError && (err.status === 503 || err.status === 0);
+}
+
 export type CurrentSession = CurrentSessionResponse;
 export type { PresentClueResponse };
 

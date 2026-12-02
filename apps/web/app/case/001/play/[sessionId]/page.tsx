@@ -1,10 +1,9 @@
 'use client';
 
-import { COPY } from '@dead-air/shared';
 import { useParams, useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { PhaseRouter } from '@/components/game/PhaseRouter';
-import { Button, Eyebrow, Panel } from '@/components/ui';
+import { ServiceUnavailable } from '@/components/overlays/ServiceUnavailable';
 import { useSessionEvents } from '@/hooks/use-session-events';
 import { api, ApiClientError } from '@/lib/api-client';
 import { useGame } from '@/lib/game-store';
@@ -63,28 +62,23 @@ export default function PlayPage() {
 
   if (load.kind === 'ready') return <PhaseRouter sessionId={sessionId} events={events} />;
 
+  if (load.kind === 'error') {
+    return (
+      <ServiceUnavailable
+        variant="page"
+        onRetry={() => {
+          setLoad({ kind: 'loading' });
+          setAttempt((n) => n + 1);
+        }}
+      />
+    );
+  }
+
   return (
     <main className="flex min-h-dvh items-center justify-center bg-ink-950 px-4 text-bone-100">
-      {load.kind === 'loading' ? (
-        <p role="status" className="font-mono text-xs uppercase tracking-[0.12em] text-bone-400">
-          Opening the listening room…
-        </p>
-      ) : (
-        <Panel role="alert" className="max-w-md bg-ink-850/90 p-6">
-          <Eyebrow className="text-signal-300">LINE DOWN</Eyebrow>
-          <p className="mt-2 text-sm leading-relaxed text-bone-200">{COPY.connectionError}</p>
-          <Button
-            variant="secondary"
-            onClick={() => {
-              setLoad({ kind: 'loading' });
-              setAttempt((n) => n + 1);
-            }}
-            className="mt-4 tracking-[0.12em]"
-          >
-            TRY AGAIN
-          </Button>
-        </Panel>
-      )}
+      <p role="status" className="font-mono text-xs uppercase tracking-[0.12em] text-bone-400">
+        Opening the listening room…
+      </p>
     </main>
   );
 }

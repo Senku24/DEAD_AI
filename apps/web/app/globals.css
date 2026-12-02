@@ -74,8 +74,18 @@ body {
   color: var(--bone-100);
   font-family: var(--font-sans), 'DM Sans', system-ui, sans-serif;
   line-height: 1.6;
+  overflow-x: clip;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
+}
+
+/* Large text: rem-based sizes follow the root; the fixed-px body and label sizes scale to match. */
+html[data-text-size='large'] [class*='text-[15px]'] {
+  font-size: calc(15px * 1.1875);
+}
+
+html[data-text-size='large'] [class*='text-[11px]'] {
+  font-size: calc(11px * 1.1875);
 }
 
 ::selection {

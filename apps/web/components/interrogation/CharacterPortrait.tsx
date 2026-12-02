@@ -38,7 +38,6 @@ export function CharacterPortrait({
           src={IMAGE_ASSETS.characters[characterId]}
           alt={`Portrait of ${name}`}
           fill
-          priority
           sizes="(min-width: 1100px) 220px, (min-width: 640px) 160px, 96px"
           className="object-cover"
         />

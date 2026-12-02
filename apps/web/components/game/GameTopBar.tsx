@@ -1,7 +1,9 @@
 'use client';
 
 import { COPY } from '@dead-air/shared';
+import { useRouter } from 'next/navigation';
 import { useState } from 'react';
+import { LeaveCaseDialog } from '@/components/overlays/LeaveCaseDialog';
 import { SettingsDialog } from '@/components/overlays/SettingsDialog';
 import { cn } from '@/lib/cn';
 import { DemoBadge } from './DemoBadge';
@@ -25,7 +27,9 @@ export function GameTopBar({
   evidenceCount,
   onOpenCaseFile,
 }: GameTopBarProps) {
+  const router = useRouter();
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [leaveOpen, setLeaveOpen] = useState(false);
 
   return (
     <header className="border-b border-line bg-ink-950/90">
@@ -78,6 +82,16 @@ export function GameTopBar({
               <circle cx="6.5" cy="14" r="1.5" />
             </svg>
           </button>
+          <button
+            type="button"
+            onClick={() => setLeaveOpen(true)}
+            aria-label="Leave case"
+            className="inline-flex size-11 items-center justify-center rounded-sm text-bone-400 transition-colors duration-[220ms] ease-out hover:text-brass-300"
+          >
+            <svg aria-hidden="true" viewBox="0 0 20 20" className="size-5" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M8 4H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3M12 6.5 15.5 10 12 13.5M15.5 10H8" />
+            </svg>
+          </button>
         </div>
       </div>
       {demoMode ? (
@@ -86,6 +100,14 @@ export function GameTopBar({
         </div>
       ) : null}
       <SettingsDialog open={settingsOpen} onClose={() => setSettingsOpen(false)} />
+      <LeaveCaseDialog
+        open={leaveOpen}
+        onClose={() => setLeaveOpen(false)}
+        onLeave={() => {
+          setLeaveOpen(false);
+          router.push('/');
+        }}
+      />
     </header>
   );
 }

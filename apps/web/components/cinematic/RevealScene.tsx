@@ -128,7 +128,7 @@ export function RevealScene({ sessionId, initial, expired = false }: RevealScene
   return (
     <main className="relative isolate min-h-dvh overflow-hidden bg-ink-950 px-4 py-10 text-bone-100 sm:px-10">
       <div aria-hidden="true" className="absolute inset-0 -z-10">
-        <Image src={IMAGE_ASSETS.backgrounds.reveal} alt="" fill priority sizes="100vw" className="object-cover opacity-40" />
+        <Image src={IMAGE_ASSETS.backgrounds.reveal} alt="" fill sizes="100vw" className="object-cover opacity-40" />
         <div className="absolute inset-0 bg-ink-950/85" />
         <div className="landing-vignette absolute inset-0" />
       </div>
@@ -179,7 +179,6 @@ export function RevealScene({ sessionId, initial, expired = false }: RevealScene
                 src={IMAGE_ASSETS.characters[response.report.murdererId]}
                 alt={murderer ? `Portrait of ${murderer.name}, the killer` : 'Portrait of the killer'}
                 fill
-                priority
                 sizes="(min-width: 768px) 320px, 260px"
                 className="object-cover"
               />

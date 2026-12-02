@@ -177,7 +177,6 @@ export default function BriefingPage() {
           src={IMAGE_ASSETS.backgrounds.grandHall}
           alt=""
           fill
-          priority
           sizes="100vw"
           className="object-cover"
         />

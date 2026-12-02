@@ -6,6 +6,7 @@ import { CaseFilePanel } from '@/components/evidence/CaseFilePanel';
 import { EvidenceLiveRegion } from '@/components/evidence/EvidenceBoard';
 import { CharacterStage } from '@/components/interrogation/CharacterStage';
 import { Dialog } from '@/components/overlays/Dialog';
+import { TimeWarning } from '@/components/overlays/TimeWarning';
 import { ToastStack } from '@/components/overlays/ToastStack';
 import { SuspectRail } from '@/components/suspects/SuspectRail';
 import type { SessionEvents } from '@/hooks/use-session-events';
@@ -80,6 +81,7 @@ export function GameShell({ events }: { events: SessionEvents }) {
           <CaseFilePanel showHeading={false} onPresented={() => setCaseFileOpen(false)} />
         </div>
       </Dialog>
+      <TimeWarning />
       <EvidenceLiveRegion />
       <ToastStack />
     </div>

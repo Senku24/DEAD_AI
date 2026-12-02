@@ -6,11 +6,12 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { BrandMark } from '@/components/brand/BrandMark';
 import { CaseCover } from '@/components/brand/CaseCover';
+import { ServiceUnavailable } from '@/components/overlays/ServiceUnavailable';
 import { HowToPlayDialog } from '@/components/overlays/HowToPlayDialog';
 import { SettingsDialog } from '@/components/overlays/SettingsDialog';
-import { Button, Eyebrow, Panel } from '@/components/ui';
+import { Button } from '@/components/ui';
 import { useAudio } from '@/hooks/use-audio';
-import { api, ApiClientError, type CurrentSession } from '@/lib/api-client';
+import { api, ApiClientError, isServiceUnavailable, type CurrentSession } from '@/lib/api-client';
 import { IMAGE_ASSETS } from '@/lib/asset-manifest';
 import { useGame } from '@/lib/game-store';
 
@@ -44,8 +45,10 @@ export function LandingScene() {
       .then((session) => {
         if (!cancelled) setResume(session);
       })
-      .catch(() => {
-        // No resumable case (404) or the API is unreachable: the landing simply offers a new case.
+      .catch((err: unknown) => {
+        // No resumable case (404): the landing simply offers a new case. A down API gets the
+        // designed service-unavailable state instead (PRD §12.4).
+        if (!cancelled && isServiceUnavailable(err)) setStatus('unavailable');
       });
     return () => {
       cancelled = true;
@@ -151,13 +154,7 @@ export function LandingScene() {
                 </p>
               ) : null}
               {status === 'unavailable' ? (
-                <Panel role="alert" className="bg-ink-850/90 p-5">
-                  <Eyebrow className="text-signal-300">LINE DOWN</Eyebrow>
-                  <p className="mt-2 text-sm leading-relaxed text-bone-200">{COPY.connectionError}</p>
-                  <Button variant="secondary" onClick={enterCase} className="mt-4 tracking-[0.12em]">
-                    TRY AGAIN
-                  </Button>
-                </Panel>
+                <ServiceUnavailable onRetry={enterCase} />
               ) : null}
             </div>
           </div>

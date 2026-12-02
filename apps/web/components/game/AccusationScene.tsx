@@ -59,7 +59,7 @@ export function AccusationScene({ sessionId, characters, onRevealed, onReturn }:
   return (
     <main className="relative isolate min-h-dvh bg-ink-950 px-4 py-8 text-bone-100 sm:px-10">
       <div aria-hidden="true" className="absolute inset-0 -z-10">
-        <Image src={IMAGE_ASSETS.backgrounds.accusation} alt="" fill priority sizes="100vw" className="object-cover" />
+        <Image src={IMAGE_ASSETS.backgrounds.accusation} alt="" fill sizes="100vw" className="object-cover" />
         <div className="absolute inset-0 bg-ink-950/80" />
         <div className="landing-vignette absolute inset-0" />
       </div>

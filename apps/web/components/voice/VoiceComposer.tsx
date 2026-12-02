@@ -4,6 +4,7 @@ import { COPY, type CharacterId } from '@dead-air/shared';
 import { MessageComposer, type MessageComposerProps } from '@/components/interrogation/MessageComposer';
 import { useVoiceTurn, type VoiceFailure } from '@/hooks/use-voice-turn';
 import { useGame } from '@/lib/game-store';
+import { ProviderFallbackToast } from '@/components/overlays/ProviderFallbackToast';
 import { ModeToggle } from './ModeToggle';
 import { PushToTalkButton } from './PushToTalkButton';
 import { RecordingIndicator } from './RecordingIndicator';
@@ -43,6 +44,10 @@ export function VoiceComposer({ characterId, speakerName, disabled, ...composer 
       : v.phase === 'processing' || recorderStatus === 'processing'
         ? 'processing'
         : 'idle';
+  const providerFailure =
+    failure === 'voice_unavailable' || failure === 'tts_unavailable' || failure === 'tts_failed' || failure === 'transcription_failed'
+      ? failure
+      : null;
   const speaking = v.phase === 'speaking';
   const voiceMode = v.mode === 'VOICE';
 
@@ -106,6 +111,7 @@ export function VoiceComposer({ characterId, speakerName, disabled, ...composer 
 
   return (
     <>
+      <ProviderFallbackToast failure={providerFailure} />
       <MessageComposer
         {...composer}
         disabled={disabled || buttonStatus === 'processing' || pendingTurn !== null}
