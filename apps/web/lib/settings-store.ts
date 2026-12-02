@@ -1,0 +1,70 @@
+import { create } from 'zustand';
+import { createJSONStorage, persist } from 'zustand/middleware';
+import { safeStorage } from './safe-storage';
+
+export interface SettingsValues {
+  /** Volume buses, 0..1. Sound is on by default but low (PRD §6.4). */
+  master: number;
+  ambience: number;
+  effects: number;
+  voice: number;
+  narration: 'read' | 'listen';
+  reducedMotion: boolean;
+  textSize: 'standard' | 'large';
+  micDeviceId: string | null;
+  voiceNoticeAccepted: boolean;
+}
+
+export interface SettingsState extends SettingsValues {
+  set: (patch: Partial<SettingsValues>) => void;
+  reset: () => void;
+}
+
+export const DEFAULT_SETTINGS: SettingsValues = {
+  master: 0.6,
+  ambience: 0.4,
+  effects: 0.7,
+  voice: 0.9,
+  narration: 'read',
+  reducedMotion: false,
+  textSize: 'standard',
+  micDeviceId: null,
+  voiceNoticeAccepted: false,
+};
+
+const clamp01 = (n: number) => (Number.isFinite(n) ? Math.min(1, Math.max(0, n)) : 0);
+
+function normalize(patch: Partial<SettingsValues>): Partial<SettingsValues> {
+  const next = { ...patch };
+  for (const key of ['master', 'ambience', 'effects', 'voice'] as const) {
+    const value = next[key];
+    if (value !== undefined) next[key] = clamp01(value);
+  }
+  return next;
+}
+
+export const useSettings = create<SettingsState>()(
+  persist(
+    (set) => ({
+      ...DEFAULT_SETTINGS,
+      set: (patch) => set(normalize(patch)),
+      reset: () => set({ ...DEFAULT_SETTINGS }),
+    }),
+    {
+      name: 'dead-air:settings',
+      version: 1,
+      storage: createJSONStorage(() => safeStorage),
+      partialize: (s): SettingsValues => ({
+        master: s.master,
+        ambience: s.ambience,
+        effects: s.effects,
+        voice: s.voice,
+        narration: s.narration,
+        reducedMotion: s.reducedMotion,
+        textSize: s.textSize,
+        micDeviceId: s.micDeviceId,
+        voiceNoticeAccepted: s.voiceNoticeAccepted,
+      }),
+    },
+  ),
+);

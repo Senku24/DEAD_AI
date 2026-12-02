@@ -1,0 +1,133 @@
+@import 'tailwindcss';
+
+/* PRD §2.3 tokens — the only place hex values live. Dark-only product. */
+:root {
+  --ink-950: #090b0e;
+  --ink-900: #0e1116;
+  --ink-850: #141920;
+  --ink-800: #1b232b;
+  --storm-700: #35434d;
+  --storm-500: #687780;
+  --bone-100: #f0eadf;
+  --bone-200: #d9d1c4;
+  --bone-400: #a69d90;
+  --brass-500: #a88a55;
+  --brass-300: #c9ad77;
+  --signal-500: #8d3d42;
+  --signal-300: #b9696d;
+  --success-500: #71816d;
+  --line: rgba(218, 207, 185, 0.14);
+
+  /* PRD §2.6 motion */
+  --ease-weighted: cubic-bezier(0.22, 0.61, 0.36, 1);
+  --duration-default: 260ms;
+  --duration-scene: 750ms;
+
+  color-scheme: dark;
+}
+
+/* D9 breakpoints replace Tailwind's defaults. */
+@theme {
+  --breakpoint-*: initial;
+  --breakpoint-sm: 640px;
+  --breakpoint-md: 1024px;
+  --breakpoint-desk: 1100px;
+  --breakpoint-wide: 1440px;
+}
+
+/* `inline` makes utilities reference the :root tokens above directly. */
+@theme inline {
+  --color-ink-950: var(--ink-950);
+  --color-ink-900: var(--ink-900);
+  --color-ink-850: var(--ink-850);
+  --color-ink-800: var(--ink-800);
+  --color-storm-700: var(--storm-700);
+  --color-storm-500: var(--storm-500);
+  --color-bone-100: var(--bone-100);
+  --color-bone-200: var(--bone-200);
+  --color-bone-400: var(--bone-400);
+  --color-brass-500: var(--brass-500);
+  --color-brass-300: var(--brass-300);
+  --color-signal-500: var(--signal-500);
+  --color-signal-300: var(--signal-300);
+  --color-success-500: var(--success-500);
+  --color-line: var(--line);
+
+  --font-display: var(--font-display), 'Cormorant Garamond', Georgia, serif;
+  --font-sans: var(--font-sans), 'DM Sans', system-ui, sans-serif;
+  --font-mono: var(--font-mono), 'IBM Plex Mono', ui-monospace, monospace;
+}
+
+html {
+  background: var(--ink-900);
+  font-size: 100%;
+  -webkit-text-size-adjust: 100%;
+}
+
+html[data-text-size='large'] {
+  font-size: 118.75%;
+}
+
+body {
+  min-height: 100dvh;
+  background: var(--ink-900);
+  color: var(--bone-100);
+  font-family: var(--font-sans), 'DM Sans', system-ui, sans-serif;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+::selection {
+  background: var(--brass-500);
+  color: var(--ink-950);
+}
+
+/* Brass focus ring on every interactive element (PRD §15.1). */
+:focus-visible {
+  outline: 2px solid var(--brass-300);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+/* Reduced motion: honour the OS preference and the in-app setting. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+html[data-reduced-motion='true'] *,
+html[data-reduced-motion='true'] *::before,
+html[data-reduced-motion='true'] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}
+
+/* Film grain: static; the slow drift is removed when motion is reduced. */
+@keyframes grain-drift {
+  0% { transform: translate3d(0, 0, 0); }
+  25% { transform: translate3d(-2%, 1%, 0); }
+  50% { transform: translate3d(1%, -2%, 0); }
+  75% { transform: translate3d(2%, 2%, 0); }
+  100% { transform: translate3d(0, 0, 0); }
+}
+
+.film-grain {
+  animation: grain-drift 24s steps(6) infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .film-grain { animation: none !important; }
+}
+
+html[data-reduced-motion='true'] .film-grain {
+  animation: none !important;
+}
