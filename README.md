@@ -15,6 +15,51 @@ Case 001, "The Last Recording", ships with the game. Everything runs from this o
 
 How the pieces fit together, and the security model, is in [docs/architecture.md](docs/architecture.md).
 
+## About
+
+DEAD AIR is a short, replayable detective game where every suspect is a separate AI character. You
+question them in a noir interrogation room, by typing or by holding a push-to-talk button, while a
+server-owned clock counts down. Lies, alibis and slips are yours to catch; the clues they unlock and the
+final verdict are decided by deterministic server rules, never by the model.
+
+### Features
+
+- **Five AI suspects, one killer.** Each character runs in its own isolated runtime with its own memory,
+  secrets and guardrails, and replies are validated against a schema before you see them.
+- **Type or talk.** Push-to-talk voice input (transcribed server-side) and spoken, captioned replies with
+  a distinct voice per suspect. Everything degrades to text when a microphone or voice provider is missing.
+- **A real clock.** About nine minutes split into interrogation, evidence review and accusation phases,
+  streamed live to the browser over SSE.
+- **Evidence board and case file.** Collect clues, present evidence to suspects, keep detective notes and
+  build a working theory before you accuse.
+- **Cinematic presentation.** Landing scene, case briefing, film grain, ambient audio and a narrated reveal
+  of what really happened.
+- **Plays with no API keys.** Demo mode swaps the AI for authored scripted lines (clearly badged) so the
+  whole case can be played locally for free.
+- **Built to be safe in public.** First-party session cookies, CSRF checks, IP rate limits, and a release
+  check that fails the build if any spoiler or secret leaks into the client bundle.
+
+### Tech stack
+
+| Area | Tools |
+| ---- | ----- |
+| Web | Next.js 16 (App Router), React 19, Tailwind CSS 4, Zustand, Motion |
+| API | Bun, Hono, Zod, Pino |
+| Data | PostgreSQL 16 with Prisma 7, Redis (optional) |
+| AI and voice | OpenAI Responses API with Structured Outputs (dialogue), OpenAI transcription (speech to text), ElevenLabs (text to speech) |
+| Quality | TypeScript, Vitest, Testing Library, ESLint, Prettier |
+| Deploy | Vercel (web), DigitalOcean App Platform with Docker (API) |
+
+### Quick start
+
+```bash
+bun install
+cp .env.example .env    # leave OPENAI_API_KEY empty to play in demo mode
+bun run dev             # Postgres + Redis via Docker, migrations, API on :3001, web on :3000
+```
+
+Then open <http://localhost:3000>. The sections below cover every setting in detail.
+
 ## Prerequisites
 
 - [Bun](https://bun.sh) 1.3 or newer. Bun is the package manager, script runner and API runtime.
