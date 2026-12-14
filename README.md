@@ -39,6 +39,23 @@ final verdict are decided by deterministic server rules, never by the model.
 - **Built to be safe in public.** First-party session cookies, CSRF checks, IP rate limits, and a release
   check that fails the build if any spoiler or secret leaks into the client bundle.
 
+### Screenshots
+
+Captured from a local run in demo mode (scripted suspects, no API keys).
+
+![Landing page: DEAD AIR title over Vesper House in a storm](docs/screenshots/landing.webp)
+
+| | |
+| --- | --- |
+| ![How to play dialog](docs/screenshots/how-to-play.webp) | ![Case briefing with the timeline of the night](docs/screenshots/briefing.webp) |
+| **How to play.** The rules in six short steps. | **Briefing.** The setup, narrated or read, with the night's timeline. |
+| ![Interrogation room with the five suspects and case evidence](docs/screenshots/play-overview.webp) | ![Interrogating Evelyn Vane](docs/screenshots/interrogation.webp) |
+| **The investigation.** Suspects on the left, the live clock on top, evidence on the right. | **Interrogation.** Question a suspect by typing or by voice. |
+| ![Examining a piece of evidence](docs/screenshots/evidence-detail.webp) | ![Timeline tab of the case file](docs/screenshots/timeline.webp) |
+| **Evidence.** Examine clues, pin them to your theory or present them to a suspect. | **Timeline.** What happened that night, as far as you know so far. |
+| ![Settings dialog with audio, narration and display options](docs/screenshots/settings.webp) | ![Accusation screen: Who killed Silas Vane?](docs/screenshots/accusation.webp) |
+| **Settings.** Volume per channel, narration, reduced motion and text size. | **Accusation.** One chance to name the killer. |
+
 ### Tech stack
 
 | Area | Tools |
